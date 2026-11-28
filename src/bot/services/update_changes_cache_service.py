@@ -1,6 +1,6 @@
 import asyncio
 
-from aiogram import Bot
+from maxapi import Bot
 
 from src.bot.core.config import MINUTES_TO_CHECK_CHANGES
 from src.bot.database.connection import sessionmaker
@@ -94,7 +94,7 @@ async def start_update_changes_cache_service(bot: Bot) -> None:
 
                     if changes_message is None:
                         logger.warning(
-                            f"Не удалось сформировать сообщение с заменами для пользователя {user.telegram_id} и класса {grade}"
+                            f"Не удалось сформировать сообщение с заменами для пользователя {user.max_id} и класса {grade}"
                         )
                         continue
 
@@ -106,12 +106,14 @@ async def start_update_changes_cache_service(bot: Bot) -> None:
 
                     try:
                         await bot.send_message(
-                            int(user.telegram_id), text, disable_web_page_preview=True
+                            chat_id=int(user.max_id),
+                            text=text,
+                            disable_link_preview=True,
                         )
                         await asyncio.sleep(0.05)
                     except Exception as e:
                         logger.warning(
-                            f"Ошибка отправки пользователю {user.telegram_id}: {e}"
+                            f"Ошибка отправки пользователю {user.max_id}: {e}"
                         )
 
                 await cache_service.set_changes_in_cache(current_parsed_all)

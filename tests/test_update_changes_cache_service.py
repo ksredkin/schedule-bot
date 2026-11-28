@@ -119,7 +119,7 @@ async def test_start_update_changes_cache_service_sends_notifications(mocker):
     )
 
     user = AsyncMock()
-    user.telegram_id = 123
+    user.max_id = 123
     user.grade = "10a"
     mocker.patch(
         "src.bot.services.update_changes_cache_service.UserRepository.get_users",
@@ -141,9 +141,9 @@ async def test_start_update_changes_cache_service_sends_notifications(mocker):
         await start_update_changes_cache_service(bot)
 
     bot.send_message.assert_called_once_with(
-        123,
-        "🔄 <b>Обновились замены!</b>\n\n<b>Обновления</b>",
-        disable_web_page_preview=True,
+        chat_id=123,
+        text="🔄 <b>Обновились замены!</b>\n\n<b>Обновления</b>",
+        disable_link_preview=True,
     )
     assert set_changes_url_in_cache.call_count == 2
     assert set_changes_url_in_cache.call_args_list[-1] == (

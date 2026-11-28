@@ -27,9 +27,11 @@ from src.bot.utils.formatters import (
     get_schedule_message,
     get_schedule_today_message,
     get_schedule_tomorrow_message,
+    get_changes_message,
 )
 from src.bot.utils.logger import Logger
 from src.bot.utils.time_utils import get_current_lesson, get_time_to_bell
+from src.bot.utils.parser import get_changes_url
 
 command_router = Router()
 logger = Logger(__name__).get_logger()
@@ -323,23 +325,23 @@ async def bell(event: MessageCreated, grade: str) -> None:
     await event.message.answer(get_bell_message(time_to_bell))
 
 
-"""
-@command_router.message(
-    Command("changes"), flags={"need_grade": True, "cmd": "changes"}
+@command_router.message_created(
+    Command("changes"),
+    GradeMiddleware(cmd="changes"),
 )
-async def changes(message: types.Message, grade: str) -> None:
-    if not message.from_user or not grade:
+async def changes(event: MessageCreated, grade: str) -> None:
+    if not event.from_user or not grade:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
     logger.info(
-        f"Пользователь @{message.from_user.username} вызвал команду /changes для класса {grade}"
+        f"Пользователь {event.from_user.user_id} вызвал команду /changes для класса {grade}"
     )
 
     changes = await cache_service.get_changes_from_cache()
 
     if changes is None:
-        await message.answer(
+        await event.message.answer(
             "🚫 <b>Ошибка:</b> не удалось получить информацию о заменах. Попробуйте позже."
         )
         return
@@ -352,18 +354,19 @@ async def changes(message: types.Message, grade: str) -> None:
         )
         changes_table_url = await get_changes_url()
         if not isinstance(changes_table_url, str):
-            await message.answer(
+            await event.message.answer(
                 "🚫 <b>Ошибка:</b> не удалось получить ссылку на страницу с заменами. Попробуйте позже."
             )
             return
         await cache_service.set_changes_url_in_cache(changes_table_url)
 
-    await message.answer(
+    await event.message.answer(
         get_changes_message(changes, grade.lower(), changes_table_url),
-        disable_web_page_preview=True,
+        disable_link_preview=True,
     )
 
 
+"""
 @command_router.message(
     Command("admin"),
     flags={"need_grade": False, "need_admin": True},

@@ -13,9 +13,9 @@ from maxapi.enums.parse_mode import ParseMode
 # from src.bot.middlewares.throttling import ThrottlingMiddleware
 # from src.bot.redis_client.client import r
 # from src.bot.services.throttling_service import ThrottlingService
-# from src.bot.services.update_changes_cache_service import (
-#    start_update_changes_cache_service,
-# )
+from src.bot.services.update_changes_cache_service import (
+    start_update_changes_cache_service,
+)
 from maxapi.types import BotCommand
 from pydantic import BaseModel
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
@@ -108,9 +108,7 @@ async def main() -> None:
 
         bot = Bot(token, parse_mode=ParseMode.HTML)
         await setup_bot(bot)
-        (
-            await asyncio.gather(start_bot(bot)),
-        )  # start_update_changes_cache_service(bot))
+        await asyncio.gather(start_bot(bot), start_update_changes_cache_service(bot))
 
     except Exception:
         logger.error("Не удалось запустить бота.")
