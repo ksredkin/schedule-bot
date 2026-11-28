@@ -35,9 +35,7 @@ class UserRepository(UserRepositoryInterface):
         return {row[0]: row[1] for row in result.all()}
 
     async def get_user_by_max_id(self, max_id: int) -> User | None:
-        result = await self.session.execute(
-            select(User).where(User.max_id == max_id)
-        )
+        result = await self.session.execute(select(User).where(User.max_id == max_id))
         return result.scalar_one_or_none()
 
     async def create_user(self, max_id: int, grade: str | None) -> User:
@@ -50,9 +48,7 @@ class UserRepository(UserRepositoryInterface):
         return user
 
     async def update_user_grade(self, max_id: int, grade: str) -> User | None:
-        result = await self.session.execute(
-            select(User).where(User.max_id == max_id)
-        )
+        result = await self.session.execute(select(User).where(User.max_id == max_id))
         user = result.scalars().first()
 
         if not user:

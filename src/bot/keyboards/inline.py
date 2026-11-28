@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+
 from maxapi.types import Attachment, CallbackButton
 from maxapi.utils.inline_keyboard import InlineKeyboardBuilder
 

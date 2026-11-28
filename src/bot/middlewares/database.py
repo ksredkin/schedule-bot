@@ -1,8 +1,7 @@
 from collections.abc import Awaitable, Callable
-from typing import Any
+from typing import Any, Awaitable, Callable, Dict
 
 from maxapi.filters.middleware import BaseMiddleware
-from typing import Any, Awaitable, Callable, Dict
 from maxapi.types import UpdateUnion
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 

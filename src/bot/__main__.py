@@ -2,36 +2,33 @@ import asyncio
 import os
 
 import sentry_sdk
+
+# from maxapi.client.default import DefaultBotProperties
+# from aiogram.client.session.aiohttp import AiohttpSession
+# from aiogram.types import BotCommand
 from maxapi import Bot, Dispatcher
+from maxapi.enums.http_method import HTTPMethod
+from maxapi.enums.parse_mode import ParseMode
+
+# from src.bot.middlewares.throttling import ThrottlingMiddleware
+# from src.bot.redis_client.client import r
+# from src.bot.services.throttling_service import ThrottlingService
+# from src.bot.services.update_changes_cache_service import (
+#    start_update_changes_cache_service,
+# )
 from maxapi.types import BotCommand
-#from maxapi.client.default import DefaultBotProperties
-#from aiogram.client.session.aiohttp import AiohttpSession
-#from aiogram.types import BotCommand
-from aiohttp_socks._errors import ProxyTimeoutError
+from pydantic import BaseModel
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 
-from src.bot.core.config import BOT_PHOTO_PATH
 from src.bot.database.connection import sessionmaker
 from src.bot.handlers.callback import callback_router
 from src.bot.handlers.command import command_router
-#from src.bot.handlers.message import message_router
-from src.bot.messages.common import before_start_description, profile_description
-#from src.bot.middlewares.admin import AdminMiddleware
-#from src.bot.middlewares.album import AlbumMiddleware
-from src.bot.middlewares.database import DatabaseSessionMiddleware
-from maxapi.enums.http_method import HTTPMethod
-from src.bot.middlewares.grade import GradeMiddleware
-#from src.bot.middlewares.throttling import ThrottlingMiddleware
-#from src.bot.redis_client.client import r
-#from src.bot.services.throttling_service import ThrottlingService
-#from src.bot.services.update_changes_cache_service import (
-#    start_update_changes_cache_service,
-#)
-from maxapi.types import User
-from maxapi.enums.parse_mode import ParseMode
-from src.bot.utils.logger import Logger
 
-from pydantic import BaseModel
+# from src.bot.handlers.message import message_router
+# from src.bot.middlewares.admin import AdminMiddleware
+# from src.bot.middlewares.album import AlbumMiddleware
+from src.bot.middlewares.database import DatabaseSessionMiddleware
+from src.bot.utils.logger import Logger
 
 logger = Logger(__name__).get_logger()
 
@@ -66,6 +63,7 @@ def init_sentry() -> None:
 class BotCommandsResponse(BaseModel):
     commands: list[BotCommand] = []
 
+
 async def setup_bot(bot: Bot) -> None:
     logger.info("Начата настройка бота")
 
@@ -83,18 +81,18 @@ async def start_bot(bot: Bot) -> None:
     logger.info("Бот запущен")
     dp = Dispatcher()
 
-    #dp.message.middleware(ThrottlingMiddleware(ThrottlingService(r)))
-    #dp.message.middleware(AdminMiddleware())
+    # dp.message.middleware(ThrottlingMiddleware(ThrottlingService(r)))
+    # dp.message.middleware(AdminMiddleware())
 
     database_session_middleware = DatabaseSessionMiddleware(sessionmaker)
     dp.register_outer_middleware(database_session_middleware)
-    #dp.callback_query.middleware(database_session_middleware)
+    # dp.callback_query.middleware(database_session_middleware)
 
-    #dp.message.middleware(AlbumMiddleware())
+    # dp.message.middleware(AlbumMiddleware())
 
     dp.include_routers(command_router, callback_router)
-    #dp.routers.append(callback_router)
-    #dp.routers.append(message_router)
+    # dp.routers.append(callback_router)
+    # dp.routers.append(message_router)
 
     logger.info("Начата работа бота")
     await dp.start_polling(bot)
@@ -110,7 +108,9 @@ async def main() -> None:
 
         bot = Bot(token, parse_mode=ParseMode.HTML)
         await setup_bot(bot)
-        await asyncio.gather(start_bot(bot)), #start_update_changes_cache_service(bot))
+        (
+            await asyncio.gather(start_bot(bot)),
+        )  # start_update_changes_cache_service(bot))
 
     except Exception:
         logger.error("Не удалось запустить бота.")

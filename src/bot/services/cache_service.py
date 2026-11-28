@@ -4,8 +4,8 @@ from redis.asyncio import Redis
 
 from src.bot.core.config import (
     IMAGE_CACHE_EXPIRATION_SECONDS,
+    SCHEDULE_CACHE_EXPIRATION_SECONDS,
     USER_CLASS_CACHE_EXPIRATION_SECONDS,
-    SCHEDULE_CACHE_EXPIRATION_SECONDS
 )
 from src.bot.redis_client.client import r
 from src.bot.utils.logger import Logger
@@ -49,16 +49,14 @@ class CacheService:
 
     async def get_image_token_from_cache(self, image: str) -> str | bool | None:
         return await self.get(f"image:{image}", "token")
-    
+
     async def set_image_token_in_cache(self, image: str, token: str) -> None:
         await self.set(f"image:{image}", "token", token, IMAGE_CACHE_EXPIRATION_SECONDS)
 
     async def get_user_class_from_cache(self, max_id: int) -> str | bool | None:
         return await self.get("user", f"{max_id}:class")
 
-    async def set_user_class_in_cache(
-        self, max_id: int, grade: str | None
-    ) -> None:
+    async def set_user_class_in_cache(self, max_id: int, grade: str | None) -> None:
         value = grade if grade is not None else NONE_SENTINEL
         await self.set(
             "user", f"{max_id}:class", value, USER_CLASS_CACHE_EXPIRATION_SECONDS
@@ -107,7 +105,12 @@ class CacheService:
     async def set_schedule_in_cache(
         self, grade: str, schedule: dict[str, dict[str, dict[str, str | None]]]
     ) -> None:
-        await self.set("schedule", grade.upper(), json.dumps(schedule), expire=SCHEDULE_CACHE_EXPIRATION_SECONDS)
+        await self.set(
+            "schedule",
+            grade.upper(),
+            json.dumps(schedule),
+            expire=SCHEDULE_CACHE_EXPIRATION_SECONDS,
+        )
 
     async def set_changes_url_in_cache(self, url: str) -> None:
         await self.set("url", "changes", url)
