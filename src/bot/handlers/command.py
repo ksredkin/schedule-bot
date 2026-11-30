@@ -10,11 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bot.keyboards.inline import (
     create_cancel_inline_keyboard,
-    #    create_inline_keyboard,
+    create_inline_keyboard,
 )
 from src.bot.messages.common import start_message
 from src.bot.middlewares.grade import GradeMiddleware
+from src.bot.middlewares.admin import AdminMiddleware
 from src.bot.repositories.user_repository import UserRepository
+from src.bot.repositories.review_repository import ReviewRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.services.schedule_service import get_schedule_by_grade
 
@@ -28,6 +30,7 @@ from src.bot.utils.formatters import (
     get_schedule_today_message,
     get_schedule_tomorrow_message,
     get_changes_message,
+    get_admin_panel_message,
 )
 from src.bot.utils.logger import Logger
 from src.bot.utils.time_utils import get_current_lesson, get_time_to_bell
@@ -366,19 +369,16 @@ async def changes(event: MessageCreated, grade: str) -> None:
     )
 
 
-"""
-@command_router.message(
+@command_router.message_created(
     Command("admin"),
-    flags={"need_grade": False, "need_admin": True},
+    AdminMiddleware(),
 )
-async def admin(message: types.Message, db_session: AsyncSession) -> None:
-    if not message.from_user:
+async def admin(event: MessageCreated, db_session: AsyncSession) -> None:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
-    logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} вызвал команду /admin"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} вызвал команду /admin")
 
     user_repository = UserRepository(db_session)
     review_repository = ReviewRepository(db_session)
@@ -399,15 +399,14 @@ async def admin(message: types.Message, db_session: AsyncSession) -> None:
         "📋 Рассылка классу": "broadcast_class",
     }
 
-    await message.answer(
+    await event.message.answer(
         get_admin_panel_message(total_users, user_count_by_grades),
-        reply_markup=create_inline_keyboard(buttons),
+        attachments=[create_inline_keyboard(buttons)],
     )
-    logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} получил админ-панель"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} получил админ-панель")
 
 
+"""
 @command_router.message(Command("review"), flags={"need_grade": False})
 async def review(message: types.Message, state: FSMContext) -> None:
     if not message.from_user:
