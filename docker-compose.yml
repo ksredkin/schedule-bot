@@ -29,8 +29,6 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       TOKEN: ${TOKEN}
-      PROXY: ${PROXY}
-      VLESS_PROXY: ${VLESS_PROXY}
       REDIS_HOST: schedule-redis
       REDIS_PORT: 6379
       ADMIN_ID: ${ADMIN_ID}
