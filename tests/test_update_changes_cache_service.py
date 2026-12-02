@@ -141,7 +141,7 @@ async def test_start_update_changes_cache_service_sends_notifications(mocker):
         await start_update_changes_cache_service(bot)
 
     bot.send_message.assert_called_once_with(
-        chat_id=123,
+        user_id=123,
         text="🔄 <b>Обновились замены!</b>\n\n<b>Обновления</b>",
         disable_link_preview=True,
     )

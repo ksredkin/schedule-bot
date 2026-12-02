@@ -106,7 +106,7 @@ async def start_update_changes_cache_service(bot: Bot) -> None:
 
                     try:
                         await bot.send_message(
-                            chat_id=int(user.max_id),
+                            user_id=int(user.max_id),
                             text=text,
                             disable_link_preview=True,
                         )

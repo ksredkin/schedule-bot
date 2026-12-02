@@ -14,8 +14,8 @@ class ReviewRepository(ReviewRepositoryInterface):
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def create(self, telegram_id: int, text: str) -> Review | None:
-        new_review = Review(telegram_id=telegram_id, text=text)
+    async def create(self, max_id: int, text: str) -> Review | None:
+        new_review = Review(max_id=max_id, text=text)
         self.session.add(new_review)
         await self.session.flush()
         await self.session.refresh(new_review)
@@ -65,10 +65,10 @@ class ReviewRepository(ReviewRepositoryInterface):
         if review:
             review.status = status  # type: ignore
 
-    async def get_count_by_user_today(self, telegram_id: int) -> int:
+    async def get_count_by_user_today(self, max_id: int) -> int:
         result = await self.session.execute(
             select(func.count(Review.id)).where(
-                Review.telegram_id == telegram_id,
+                Review.max_id == max_id,
                 Review.created_at >= datetime.now().date(),
             )
         )

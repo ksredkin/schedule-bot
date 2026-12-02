@@ -1,11 +1,11 @@
 import asyncio
 import html
-import os
 
-from aiogram import F, Router
-from aiogram.fsm.context import FSMContext
-from aiogram.types import InputMediaPhoto, InputMediaVideo, Message
+from maxapi import F, Router
+from maxapi.context import MemoryContext
+from maxapi.types import MessageCreated, Attachment, AttachmentPayload
 from sqlalchemy.ext.asyncio import AsyncSession
+from src.bot.middlewares.admin import AdminMiddleware
 
 from src.bot.core.config import MAX_REVIEWS_PER_USER_PER_DAY
 from src.bot.messages.common import after_review_message, too_many_reviews_message
@@ -14,70 +14,70 @@ from src.bot.repositories.user_repository import UserRepository
 from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
 from src.bot.states.review_states import ReviewCreate, ReviewReply
 from src.bot.utils.logger import Logger
+from src.bot.core.settings import settings
 
 message_router = Router()
 logger = Logger(__name__).get_logger()
 
 
-@message_router.message(
-    ReviewCreate.waiting_for_review, F.text, flags={"need_db_session": True}
+@message_router.message_created(
+    ReviewCreate.waiting_for_review, AdminMiddleware()
 )
 async def handle_message(
-    message: Message, state: FSMContext, db_session: AsyncSession
+    event: MessageCreated, context: MemoryContext, db_session: AsyncSession
 ) -> None:
-    if not message.from_user:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
     review_repository = ReviewRepository(db_session)
 
-    count = await review_repository.get_count_by_user_today(message.from_user.id)
+    count = await review_repository.get_count_by_user_today(event.from_user.user_id)
     if count >= MAX_REVIEWS_PER_USER_PER_DAY:
-        await message.answer(too_many_reviews_message)
-        await state.clear()
+        await event.message.answer(too_many_reviews_message)
+        await context.clear()
         return
 
     review = await review_repository.create(
-        telegram_id=message.from_user.id, text=str(message.text)
+        max_id=event.from_user.user_id, text=str(event.message.body.text)
     )
 
     if not review:
         logger.error("Не удалось создать отзыв")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка при создании отзыва. Пожалуйста, попробуйте позже."
         )
-        await state.clear()
+        await context.clear()
         return
 
     logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} оставил отзыв с id {review.id}"
+        f"Пользователь {event.from_user.user_id} оставил отзыв с id {review.id}"
     )
 
-    await message.answer(after_review_message)
-    await state.clear()
+    await event.message.answer(after_review_message)
+    await context.clear()
 
 
-@message_router.message(
-    F.text,
+@message_router.message_created(
     ReviewReply.waiting_for_reply_text,
-    flags={"need_admin": True},
+    AdminMiddleware(),
 )
 async def handle_reply_message(
-    message: Message, state: FSMContext, db_session: AsyncSession
+    event: MessageCreated, context: MemoryContext, db_session: AsyncSession
 ) -> None:
-    if not message.from_user:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
-    data = await state.get_data()
+    data = await context.get_data()
     review_id = data.get("selected_review_id")
 
     if not review_id:
         logger.error("Не удалось получить ID отзыва")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка. Пожалуйста, попробуйте позже."
         )
-        await state.clear()
+        await context.clear()
         return
 
     review_repository = ReviewRepository(db_session)
@@ -85,247 +85,206 @@ async def handle_reply_message(
 
     if not review:
         logger.error(f"Отзыв с id {review_id} не найден")
-        await message.answer("Извините, отзыв не найден. Пожалуйста, попробуйте позже.")
-        await state.clear()
+        await event.message.answer("Извините, отзыв не найден. Пожалуйста, попробуйте позже.")
+        await context.clear()
         return
 
-    bot = message.bot
+    bot = event.bot
 
     if not bot:
         logger.error("Не удалось получить экземпляр бота")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка. Пожалуйста, попробуйте позже."
         )
-        await state.clear()
+        await context.clear()
         return
 
     await bot.send_message(
-        chat_id=int(review.telegram_id),
+        user_id=int(review.max_id),
         text=f"""<b>📩 Ответ от администратора на ваш отзыв:</b>
 
 <b>Текст отзыва:</b> {html.escape(str(review.text))}
 
-<b>Ответ администратора:</b> {html.escape(str(message.text))}""",
+<b>Ответ администратора:</b> {html.escape(str(event.message.body.text))}""",
     )
 
     logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} оставил ответ на отзыв с id {review_id}"
+        f"Пользователь {event.from_user.user_id} оставил ответ на отзыв с id {review_id}"
     )
 
-    await message.answer("✅ Ответ на отзыв отправлен.")
-    await state.clear()
+    await event.message.answer("✅ Ответ на отзыв отправлен.")
+    await context.clear()
 
 
-@message_router.message(
+@message_router.message_created(
     BroadcastAll.waiting_for_message,
-    flags={"need_admin": True, "need_album": True},
+    AdminMiddleware(),
 )
 async def handle_broadcast_all_message(
-    message: Message,
-    state: FSMContext,
+    event: MessageCreated,
+    context: MemoryContext,
     db_session: AsyncSession,
-    album: list[Message] = [],
 ) -> None:
-    if not message.from_user:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
-    await state.clear()
+    await context.clear()
 
-    media_group: list[InputMediaPhoto | InputMediaVideo] = []
-    text = ""
+    text = event.message.body.text or ""
+    raw_attachments = event.message.body.attachments or []
+    
+    attachments_to_send: list[Attachment] = []
 
-    if album:
-        for msg in album:
-            if msg.caption:
-                text = msg.caption
+    for att in raw_attachments:
+        if att.type in ("image", "video", "audio", "file") and getattr(att, "payload", None):
+            token = getattr(att.payload, "token", None)
+            if token:
+                if att.type == "image":
+                    attachments_to_send.append(
+                        Attachment(type="image", payload=AttachmentPayload(token=token))
+                    )
+                else:
+                    attachments_to_send.append(
+                        Attachment(type=att.type, payload=AttachmentPayload(token=token))
+                    )
 
-            if msg.photo:
-                media_group.append(InputMediaPhoto(media=msg.photo[-1].file_id))
-            elif msg.video:
-                media_group.append(InputMediaVideo(media=msg.video.file_id))
-
-        if media_group and text:
-            media_group[0].caption = text
-    else:
-        text = message.text or message.caption or ""
-        if message.photo:
-            media_group.append(
-                InputMediaPhoto(media=message.photo[-1].file_id, caption=text)
-            )
-        elif message.video:
-            media_group.append(
-                InputMediaVideo(media=message.video.file_id, caption=text)
-            )
+    if not text and not attachments_to_send:
+        await event.message.answer("⚠️ Сообщение пустое или содержит неподдерживаемый тип вложений.")
+        return
 
     user_repository = UserRepository(db_session)
     users = await user_repository.get_users()
-    admin_id = os.getenv("ADMIN_ID")
-    admin_id = int(admin_id) if admin_id else None  # type: ignore
+    admin_id = settings.admin_id
 
-    bot = message.bot
+    bot = event.bot
     if not bot:
         logger.error("Не удалось получить экземпляр бота")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка. Пожалуйста, попробуйте позже."
         )
         return
-    elif not users or len(users) == 1 and users[0].id == admin_id:
-        await message.answer("⚠️ Нет пользователей для рассылки.")
+    elif not users or (len(users) == 1 and users[0].max_id == admin_id):
+        await event.message.answer("⚠️ Нет пользователей для рассылки.")
         return
 
-    await message.answer("✅ Сообщение для рассылки принято. Начинаю отправку...")
+    await event.message.answer("✅ Сообщение для рассылки принято. Начинаю отправку...")
 
     for user in users:
         try:
-            telegram_id = int(user.telegram_id) if user.telegram_id else None
-            if not telegram_id:
+            max_id = int(user.max_id) if user.max_id else None
+            if not max_id:
                 logger.warning(
-                    f"Пользователь с id {user.id} не имеет telegram_id, пропускаю"
+                    f"Пользователь с id {user.id} не имеет max_id, пропускаю"
                 )
                 continue
-            elif isinstance(admin_id, int) and telegram_id == admin_id:
+            elif isinstance(admin_id, int) and max_id == admin_id:
                 continue
 
-            if media_group:
-                if len(media_group) > 1:
-                    await message.bot.send_media_group(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        media=media_group,  # type: ignore
-                    )
-                elif message.photo:
-                    await message.bot.send_photo(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        photo=media_group[0].media,
-                        caption=text,
-                    )
-                elif message.video:
-                    await message.bot.send_video(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        video=media_group[0].media,
-                        caption=text,
-                    )
-            else:
-                await message.bot.send_message(chat_id=user.telegram_id, text=text)  # type: ignore
+            await bot.send_message(
+                user_id=max_id,
+                text=text,
+                attachments=attachments_to_send if attachments_to_send else None,
+            )
 
             await asyncio.sleep(0.05)
         except Exception as e:
             logger.error(
-                f"Ошибка при отправке сообщения пользователю {user.telegram_id}: {e}"
+                f"Ошибка при отправке сообщения пользователю {user.max_id}: {e}"
             )
 
     logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} отправил рассылку c {len(media_group)} медиа: {text[:100]}{'...' if len(text) > 100 else ''}"
+        f"Пользователь {event.from_user.user_id} отправил рассылку "
+        f"c {len(attachments_to_send)} медиа: {text[:100]}{'...' if len(text) > 100 else ''}"
     )
 
 
-@message_router.message(
+@message_router.message_created(
     BroadcastClass.waiting_for_message,
-    flags={"need_admin": True, "need_album": True},
+    AdminMiddleware(),
 )
 async def handle_broadcast_class_message(
-    message: Message,
-    state: FSMContext,
+    event: MessageCreated,
+    context: MemoryContext,
     db_session: AsyncSession,
-    album: list[Message] = [],
 ) -> None:
-    if not message.from_user:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
-    data = await state.get_data()
+    data = await context.get_data()
     grade = data.get("grade")
-    await state.clear()
-
-    media_group: list[InputMediaPhoto | InputMediaVideo] = []
-    text = ""
-
-    if album:
-        for msg in album:
-            if msg.caption:
-                text = msg.caption
-
-            if msg.photo:
-                media_group.append(InputMediaPhoto(media=msg.photo[-1].file_id))
-            elif msg.video:
-                media_group.append(InputMediaVideo(media=msg.video.file_id))
-
-        if media_group and text:
-            media_group[0].caption = text
-    else:
-        text = message.text or message.caption or ""
-        if message.photo:
-            media_group.append(
-                InputMediaPhoto(media=message.photo[-1].file_id, caption=text)
-            )
-        elif message.video:
-            media_group.append(
-                InputMediaVideo(media=message.video.file_id, caption=text)
-            )
+    await context.clear()
 
     if not grade:
         logger.error("Не удалось получить класс для рассылки")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка. Пожалуйста, попробуйте позже."
+        )
+        return
+
+    text = event.message.body.text or ""
+    raw_attachments = event.message.body.attachments or []
+    attachments_to_send: list[Attachment] = []
+
+    for att in raw_attachments:
+        if att.type in ("image", "video", "audio", "file") and getattr(att, "payload", None):
+            token = getattr(att.payload, "token", None)
+            if token:
+                attachments_to_send.append(
+                    Attachment(
+                        type=att.type,
+                        payload=AttachmentPayload(token=token),
+                    )
+                )
+
+    if not text and not attachments_to_send:
+        await event.message.answer(
+            "⚠️ Сообщение пустое или содержит неподдерживаемый тип вложений."
         )
         return
 
     user_repository = UserRepository(db_session)
     users = await user_repository.get_users_by_class(grade)
-    admin_id = os.getenv("ADMIN_ID")
-    admin_id = int(admin_id) if admin_id else None  # type: ignore
+    admin_id = settings.admin_id
 
-    bot = message.bot
+    bot = event.bot
     if not bot:
         logger.error("Не удалось получить экземпляр бота")
-        await message.answer(
+        await event.message.answer(
             "Извините, произошла ошибка. Пожалуйста, попробуйте позже."
         )
         return
-    elif not users or len(users) == 1 and users[0].id == admin_id:
-        await message.answer("⚠️ Нет пользователей для рассылки.")
+    elif not users or (len(users) == 1 and int(users[0].max_id or 0) == admin_id):
+        await event.message.answer("⚠️ Нет пользователей для рассылки.")
         return
 
-    await message.answer("✅ Сообщение для рассылки принято. Начинаю отправку...")
+    await event.message.answer("✅ Сообщение для рассылки принято. Начинаю отправку...")
 
     for user in users:
         try:
-            telegram_id = int(user.telegram_id) if user.telegram_id else None
-            if not telegram_id:
+            max_id = int(user.max_id) if user.max_id else None
+            if not max_id:
                 logger.warning(
-                    f"Пользователь с id {user.id} не имеет telegram_id, пропускаю"
+                    f"Пользователь с id {user.id} не имеет max_id, пропускаю"
                 )
                 continue
-            elif isinstance(admin_id, int) and telegram_id == admin_id:
+            elif isinstance(admin_id, int) and max_id == admin_id:
                 continue
 
-            if media_group:
-                if len(media_group) > 1:
-                    await message.bot.send_media_group(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        media=media_group,  # type: ignore
-                    )
-                elif message.photo:
-                    await message.bot.send_photo(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        photo=media_group[0].media,
-                        caption=text,
-                    )
-                elif message.video:
-                    await message.bot.send_video(  # type: ignore
-                        chat_id=user.telegram_id,  # type: ignore
-                        video=media_group[0].media,
-                        caption=text,
-                    )
-            else:
-                await message.bot.send_message(chat_id=user.telegram_id, text=text)  # type: ignore
+            await bot.send_message(
+                user_id=max_id,
+                text=text,
+                attachments=attachments_to_send if attachments_to_send else None,
+            )
 
             await asyncio.sleep(0.05)
         except Exception as e:
             logger.error(
-                f"Ошибка при отправке сообщения пользователю {user.telegram_id}: {e}"
+                f"Ошибка при отправке сообщения пользователю {user.max_id}: {e}"
             )
 
     logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} отправил рассылку c {len(media_group)} медиа: {text[:100]}{'...' if len(text) > 100 else ''}"
+        f"Пользователь {event.from_user.user_id} отправил рассылку "
+        f"для класса {grade} c {len(attachments_to_send)} медиа: {text[:100]}{'...' if len(text) > 100 else ''}"
     )

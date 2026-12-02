@@ -3,9 +3,7 @@ import os
 
 import sentry_sdk
 
-# from maxapi.client.default import DefaultBotProperties
 # from aiogram.client.session.aiohttp import AiohttpSession
-# from aiogram.types import BotCommand
 from maxapi import Bot, Dispatcher
 from maxapi.enums.http_method import HTTPMethod
 from maxapi.enums.parse_mode import ParseMode
@@ -23,10 +21,8 @@ from sentry_sdk.integrations.aiohttp import AioHttpIntegration
 from src.bot.database.connection import sessionmaker
 from src.bot.handlers.callback import callback_router
 from src.bot.handlers.command import command_router
+from src.bot.handlers.message import message_router
 
-# from src.bot.handlers.message import message_router
-# from src.bot.middlewares.admin import AdminMiddleware
-# from src.bot.middlewares.album import AlbumMiddleware
 from src.bot.middlewares.database import DatabaseSessionMiddleware
 from src.bot.utils.logger import Logger
 
@@ -82,17 +78,11 @@ async def start_bot(bot: Bot) -> None:
     dp = Dispatcher()
 
     # dp.message.middleware(ThrottlingMiddleware(ThrottlingService(r)))
-    # dp.message.middleware(AdminMiddleware())
 
     database_session_middleware = DatabaseSessionMiddleware(sessionmaker)
     dp.register_outer_middleware(database_session_middleware)
-    # dp.callback_query.middleware(database_session_middleware)
 
-    # dp.message.middleware(AlbumMiddleware())
-
-    dp.include_routers(command_router, callback_router)
-    # dp.routers.append(callback_router)
-    # dp.routers.append(message_router)
+    dp.include_routers(command_router, callback_router, message_router)
 
     logger.info("Начата работа бота")
     await dp.start_polling(bot)

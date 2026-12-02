@@ -6,9 +6,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
 
-# from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
-# from src.bot.states.review_states import ReviewReply
+from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
+from src.bot.states.review_states import ReviewReply
+from src.bot.middlewares.admin import AdminMiddleware
 from src.bot.utils.logger import Logger
+from src.bot.utils.formatters import (
+    get_admin_panel_message,
+)
+from src.bot.keyboards.inline import (
+    create_cancel_inline_keyboard,
+    create_inline_keyboard,
+)
+from src.bot.repositories.review_repository import ReviewRepository
+import html
+from src.bot.utils.constants import classes
 
 callback_router = Router()
 logger = Logger(__name__).get_logger()
@@ -56,22 +67,24 @@ async def cancell(event: MessageCallback, context: MemoryContext) -> None:
     await callback_message.edit("✅ Действие отменено!", attachments=[])
 
 
-"""
-@callback_router.callback_query(F.data == "get_admin_panel", flags={"need_admin": True})
+@callback_router.message_callback(
+    F.callback.payload == "get_admin_panel", 
+    AdminMiddleware()
+)
 async def get_admin_panel(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} вызвал команду /admin"
+        f"Пользователь {event.from_user.user_id} вызвал команду /admin"
     )
 
     user_repository = UserRepository(db_session)
@@ -92,26 +105,26 @@ async def get_admin_panel(
         "📋 Рассылка классу": "broadcast_class",
     }
 
-    await callback.message.edit_text(
+    await event.message.edit(
         get_admin_panel_message(total_users, user_count_by_grades),
-        reply_markup=create_inline_keyboard(buttons),
+        attachments=[create_inline_keyboard(buttons)],
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил админ-панель"
+        f"Пользователь {event.from_user.user_id} получил админ-панель"
     )
 
 
-@callback_router.callback_query(
-    F.data == "get_pending_reviews", flags={"need_admin": True}
+@callback_router.message_callback(
+    F.callback.payload == "get_pending_reviews", AdminMiddleware()
 )
 async def get_pending_reviews(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
@@ -122,12 +135,12 @@ async def get_pending_reviews(
 
     if not pending_reviews:
         buttons = {"🔙 Назад": "get_admin_panel"}
-        await callback.message.edit_text(
+        await event.message.edit(
             "✅ Нет активных отзывов для рассмотрения.",
-            reply_markup=create_inline_keyboard(buttons),
+            attachments=[create_inline_keyboard(buttons)],
         )
         logger.info(
-            f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил сообщение об отсутствии активных отзывов для рассмотрения"
+            f"Пользователь {event.from_user.user_id} получил сообщение об отсутствии активных отзывов для рассмотрения"
         )
         return
 
@@ -140,32 +153,32 @@ async def get_pending_reviews(
     }
     buttons = {**buttons, "🔙 Назад": "get_admin_panel"}
 
-    await callback.message.edit_text(
+    await event.message.edit(
         "🔔 Активные отзывы для рассмотрения:",
-        reply_markup=create_inline_keyboard(buttons),
+        attachments=[create_inline_keyboard(buttons)],
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил список активных отзывов для рассмотрения"
+        f"Пользователь {event.from_user.user_id} получил список активных отзывов для рассмотрения"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("select_review"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("select_review"),
+    AdminMiddleware(),
 )
 async def select_review(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    selected_review_id = int(callback.data.split(":")[1])
+    selected_review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
@@ -173,20 +186,20 @@ async def select_review(
 
     if not review:
         buttons = {"🔙 Назад": "get_pending_reviews"}
-        await callback.message.edit_text(
-            "🚫 Отзыв не найден.", reply_markup=create_inline_keyboard(buttons)
+        await event.message.edit(
+            "🚫 Отзыв не найден.", attachments=[create_inline_keyboard(buttons)]
         )
         logger.warning(
-            f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} попытался выбрать отзыв с id {selected_review_id}, но он не был найден"
+            f"Пользователь {event.from_user.user_id} попытался выбрать отзыв с id {selected_review_id}, но он не был найден"
         )
         return
 
-    text = f""" """<b>Отзыв №{review.id}</b>
+    text = f"""<b>Отзыв №{review.id}</b>
 
-От: {review.telegram_id}
+От: {review.max_id}
 Дата: {review.created_at.strftime("%Y-%m-%d %H:%M:%S")}
 
-{html.escape(str(review.text))}""" """
+{html.escape(str(review.text))}"""
 
     buttons = {
         "✅ Прочитано": f"mark_reviewed:{review.id}",
@@ -195,115 +208,114 @@ async def select_review(
         "🔙 К списку": "get_pending_reviews",
     }
 
-    await callback.message.edit_text(
-        text, reply_markup=create_inline_keyboard(buttons, [3, 1])
+    await event.message.edit(
+        text, attachments=[create_inline_keyboard(buttons, [3, 1])]
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил информацию об отзыве"
+        f"Пользователь {event.from_user.user_id} получил информацию об отзыве"
     )
 
-
-@callback_router.callback_query(
-    F.data.startswith("mark_reviewed"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("mark_reviewed"),
+    AdminMiddleware(),
 )
 async def mark_reviewed(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    review_id = int(callback.data.split(":")[1])
+    review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
     await review_repository.update_status(review_id, "reviewed")
 
     buttons = {"🔙 К списку": "get_pending_reviews"}
-    await callback.message.edit_text(
+    await event.message.edit(
         "✅ Отзыв помечен как прочитанный.",
-        reply_markup=create_inline_keyboard(buttons),
+        attachments=[create_inline_keyboard(buttons)],
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} пометил отзыв с id {review_id} как прочитанный"
+        f"Пользователь {event.from_user.user_id} пометил отзыв с id {review_id} как прочитанный"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("delete_review"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("delete_review"),
+    AdminMiddleware(),
 )
 async def delete_review(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    review_id = int(callback.data.split(":")[1])
+    review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
     await review_repository.delete_by_id(review_id)
 
     buttons = {"🔙 К списку": "get_pending_reviews"}
-    await callback.message.edit_text(
-        "✅ Отзыв удален.", reply_markup=create_inline_keyboard(buttons)
+    await event.message.edit(
+        "✅ Отзыв удален.", attachments=[create_inline_keyboard(buttons)]
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} удалил отзыв с id {review_id}"
+        f"Пользователь {event.from_user.user_id} удалил отзыв с id {review_id}"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("reply_review"), flags={"need_admin": True}
+@callback_router.message_callback(
+    F.callback.payload.startswith("reply_review"), AdminMiddleware()
 )
-async def reply_review(callback: types.CallbackQuery, state: FSMContext) -> None:
+async def reply_review(event: MessageCallback, context: MemoryContext) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    review_id = int(callback.data.split(":")[1])
+    review_id = int(event.callback.payload.split(":")[1])
 
-    await state.update_data(selected_review_id=review_id)
-    await state.set_state(ReviewReply.waiting_for_reply_text)
+    await context.update_data(selected_review_id=review_id)
+    await context.set_state(ReviewReply.waiting_for_reply_text)
 
-    await callback.message.edit_text(
-        "✍️ Напишите ответ на отзыв:", reply_markup=create_cancell_inline_keyboard({})
+    await event.message.edit(
+        "✍️ Напишите ответ на отзыв:", attachments=[create_cancel_inline_keyboard({})]
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} начал отвечать на отзыв с id {review_id}"
+        f"Пользователь {event.from_user.user_id} начал отвечать на отзыв с id {review_id}"
     )
 
 
-@callback_router.callback_query(
-    F.data == "get_archived_reviews",
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload == "get_archived_reviews",
+    AdminMiddleware(),
 )
 async def get_archived_reviews(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
@@ -314,11 +326,11 @@ async def get_archived_reviews(
 
     if not archived_reviews:
         buttons = {"🔙 Назад": "get_admin_panel"}
-        await callback.message.edit_text(
-            "✅ Нет архивных отзывов.", reply_markup=create_inline_keyboard(buttons)
+        await event.message.edit(
+            "✅ Нет архивных отзывов.", attachments=[create_inline_keyboard(buttons)]
         )
         logger.info(
-            f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил сообщение об отсутствии архивных отзывов"
+            f"Пользователь {event.from_user.user_id} получил сообщение об отсутствии архивных отзывов"
         )
         return
 
@@ -333,29 +345,29 @@ async def get_archived_reviews(
     }
     buttons = {**buttons, "🔙 Назад": "get_admin_panel"}
 
-    await callback.message.edit_text(text, reply_markup=create_inline_keyboard(buttons))
+    await event.message.edit(text, attachments=[create_inline_keyboard(buttons)])
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} получил список архивных отзывов"
+        f"Пользователь {event.from_user.user_id} получил список архивных отзывов"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("select_archived_review"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("select_archived_review"),
+    AdminMiddleware(),
 )
 async def select_archived_review(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    selected_review_id = int(callback.data.split(":")[1])
+    selected_review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
@@ -363,166 +375,165 @@ async def select_archived_review(
 
     if not review:
         buttons = {"🔙 Назад": "get_archived_reviews"}
-        await callback.message.edit_text(
-            "🚫 Отзыв не найден.", reply_markup=create_inline_keyboard(buttons)
+        await event.message.edit(
+            "🚫 Отзыв не найден.", attachments=[create_inline_keyboard(buttons)]
         )
         logger.warning(
-            f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} попытался выбрать архивный отзыв с id {selected_review_id}, но он не был найден"
+            f"Пользователь {event.from_user.user_id} попытался выбрать архивный отзыв с id {selected_review_id}, но он не был найден"
         )
         return
 
-    text = f""" """<b>Отзыв №{review.id}</b>
+    text = f"""<b>Отзыв №{review.id}</b>
 
-От: {review.telegram_id}
+От: {review.max_id}
 Дата: {review.created_at.strftime("%Y-%m-%d %H:%M:%S")}
 
-{html.escape(str(review.text))}""" """""
+{html.escape(str(review.text))}"""
 
     buttons = {
         "↩️ Вернуть": f"restore_archived_review:{review.id}",
         "🗑 Удалить": f"delete_archived_review:{review.id}",
         "🔙 Назад": "get_archived_reviews",
     }
-    await callback.message.edit_text(
-        text, reply_markup=create_inline_keyboard(buttons, [2, 1])
+    await event.message.edit(
+        text, attachments=[create_inline_keyboard(buttons, [2, 1])]
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} выбрал архивный отзыв с id {selected_review_id}"
+        f"Пользователь {event.from_user.user_id} выбрал архивный отзыв с id {selected_review_id}"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("restore_archived_review"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("restore_archived_review"),
+    AdminMiddleware(),
 )
 async def restore_archived_review(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    review_id = int(callback.data.split(":")[1])
+    review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
     await review_repository.update_status(review_id, "pending")
 
     buttons = {"🔙 К списку": "get_archived_reviews"}
-    await callback.message.edit_text(
+    await event.message.edit(
         "✅ Отзыв восстановлен в список активных.",
-        reply_markup=create_inline_keyboard(buttons),
+        attachments=[create_inline_keyboard(buttons)],
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} восстановил отзыв с id {review_id} из архива"
+        f"Пользователь {event.from_user.user_id} восстановил отзыв с id {review_id} из архива"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("delete_archived_review"),
-    flags={"need_admin": True},
+@callback_router.message_callback(
+    F.callback.payload.startswith("delete_archived_review"),
+    AdminMiddleware(),
 )
 async def delete_archived_review(
-    callback: types.CallbackQuery, db_session: AsyncSession
+    event: MessageCallback, db_session: AsyncSession
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    review_id = int(callback.data.split(":")[1])
+    review_id = int(event.callback.payload.split(":")[1])
 
     review_repository = ReviewRepository(db_session)
 
     await review_repository.delete_by_id(review_id)
 
     buttons = {"🔙 К списку": "get_archived_reviews"}
-    await callback.message.edit_text(
-        "✅ Отзыв удален из архива.", reply_markup=create_inline_keyboard(buttons)
+    await event.message.edit(
+        "✅ Отзыв удален из архива.", attachments=[create_inline_keyboard(buttons)]
     )
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} удалил отзыв с id {review_id} из архива"
+        f"Пользователь {event.from_user.user_id} удалил отзыв с id {review_id} из архива"
     )
 
 
-@callback_router.callback_query(F.data == "broadcast_all", flags={"need_admin": True})
-async def broadcast_all(callback: types.CallbackQuery, state: FSMContext) -> None:
+@callback_router.message_callback(F.callback.payload == "broadcast_all", AdminMiddleware())
+async def broadcast_all(event: MessageCallback, context: MemoryContext) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    await callback.message.edit_text(
+    await event.message.edit(
         "✍️ Напишите текст рассылки для всех пользователей:",
-        reply_markup=create_cancell_inline_keyboard({}),
+        attachments=[create_cancel_inline_keyboard({})],
     )
-    await state.set_state(BroadcastAll.waiting_for_message)
+    await context.set_state(BroadcastAll.waiting_for_message)
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} начал создавать рассылку для всех пользователей"
+        f"Пользователь {event.from_user.user_id} начал создавать рассылку для всех пользователей"
     )
 
 
-@callback_router.callback_query(F.data == "broadcast_class", flags={"need_admin": True})
-async def broadcast_class(callback: types.CallbackQuery, state: FSMContext) -> None:
+@callback_router.message_callback(F.callback.payload == "broadcast_class", AdminMiddleware())
+async def broadcast_class(event: MessageCallback, context: MemoryContext) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
     buttons = {grade: "select_broadcast_class:" + grade.lower() for grade in classes}
 
-    await callback.message.edit_text(
+    await event.message.edit(
         "📃 Выберите класс:",
-        reply_markup=create_cancell_inline_keyboard(buttons),
+        attachments=[create_cancel_inline_keyboard(buttons, sizes=(2,))],
     )
-    await state.set_state(BroadcastClass.waiting_for_class)
+    await context.set_state(BroadcastClass.waiting_for_class)
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} начал создавать рассылку для класса"
+        f"Пользователь {event.from_user.user_id} начал создавать рассылку для класса"
     )
 
 
-@callback_router.callback_query(
-    F.data.startswith("select_broadcast_class:"), flags={"need_admin": True}
+@callback_router.message_callback(
+    F.callback.payload.startswith("select_broadcast_class:"), AdminMiddleware()
 )
 async def select_broadcast_class(
-    callback: types.CallbackQuery, state: FSMContext
+    event: MessageCallback, context: MemoryContext
 ) -> None:
     if (
-        not callback.from_user
-        or not callback.message
-        or not hasattr(callback.message, "edit_text")
-        or not callback.data
+        not event.from_user
+        or not event.message
+        or not hasattr(event.message, "edit")
+        or not event.callback.payload
     ):
         logger.warning("Получен некорректный callback")
         return
 
-    selected_class = callback.data.split(":")[1]
+    selected_class = event.callback.payload.split(":")[1]
 
-    await state.update_data(grade=selected_class)
+    await context.update_data(grade=selected_class)
 
-    await callback.message.edit_text(
+    await event.message.edit(
         f"✍️ Напишите текст рассылки для класса {selected_class}:",
-        reply_markup=create_cancell_inline_keyboard({}),
+        attachments=[create_cancel_inline_keyboard({})],
     )
-    await state.set_state(BroadcastClass.waiting_for_message)
+    await context.set_state(BroadcastClass.waiting_for_message)
     logger.info(
-        f"Пользователь @{callback.from_user.username} с id {callback.from_user.id} выбрал класс {selected_class} для рассылки"
+        f"Пользователь {event.from_user.user_id} выбрал класс {selected_class} для рассылки"
     )
-"""

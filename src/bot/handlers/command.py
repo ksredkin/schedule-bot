@@ -5,7 +5,7 @@ from maxapi import Router
 from maxapi.exceptions import MaxApiError
 from maxapi.types import AttachmentUpload, Command, InputMedia, MessageCreated
 
-# from aiogram.fsm.context import FSMContext
+from maxapi.context import MemoryContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bot.keyboards.inline import (
@@ -20,7 +20,7 @@ from src.bot.repositories.review_repository import ReviewRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.services.schedule_service import get_schedule_by_grade
 
-# from src.bot.states.review_states import ReviewCreate
+from src.bot.states.review_states import ReviewCreate
 from src.bot.utils.constants import classes, days_map
 from src.bot.utils.formatters import (
     get_bell_message,
@@ -35,6 +35,7 @@ from src.bot.utils.formatters import (
 from src.bot.utils.logger import Logger
 from src.bot.utils.time_utils import get_current_lesson, get_time_to_bell
 from src.bot.utils.parser import get_changes_url
+from src.bot.messages.common import before_review_message
 
 command_router = Router()
 logger = Logger(__name__).get_logger()
@@ -406,19 +407,17 @@ async def admin(event: MessageCreated, db_session: AsyncSession) -> None:
     logger.info(f"Пользователь {event.from_user.user_id} получил админ-панель")
 
 
-"""
-@command_router.message(Command("review"), flags={"need_grade": False})
-async def review(message: types.Message, state: FSMContext) -> None:
-    if not message.from_user:
+@command_router.message_created(Command("review"), flags={"need_grade": False})
+async def review(event: MessageCreated, context: MemoryContext) -> None:
+    if not event.from_user:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
     logger.info(
-        f"Пользователь @{message.from_user.username} с id {message.from_user.id} вызвал команду /review"
+        f"Пользователь {event.from_user.user_id} вызвал команду /review"
     )
 
-    await state.set_state(ReviewCreate.waiting_for_review)
-    await message.answer(
-        before_review_message, reply_markup=create_cancell_inline_keyboard({})
+    await context.set_state(ReviewCreate.waiting_for_review)
+    await event.message.answer(
+        before_review_message, attachments=[create_cancel_inline_keyboard({})]
     )
-"""
