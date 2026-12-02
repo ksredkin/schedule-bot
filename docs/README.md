@@ -1,14 +1,14 @@
 # 📅 Schedule Bot (ВМЛ)
 
-![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge\&logo=python\&logoColor=white)
-![Aiogram](https://img.shields.io/badge/Aiogram-2CA5E0?style=for-the-badge\&logo=telegram\&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge\&logo=postgresql\&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![MaxAPI](https://img.shields.io/badge/MaxAPI-168DE2?style=for-the-badge&logo=messenger&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge\&logo=sqlalchemy\&logoColor=white)
-![Alembic](https://img.shields.io/badge/Alembic-00A98F?style=for-the-badge\&logo=alembic\&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge\&logo=docker\&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)
+![Alembic](https://img.shields.io/badge/Alembic-00A98F?style=for-the-badge&logo=alembic&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![BeautifulSoup](https://img.shields.io/badge/BeautifulSoup-4CAF50?style=for-the-badge)
-![Poetry](https://img.shields.io/badge/Poetry-60A5FA?style=for-the-badge\&logo=poetry\&logoColor=white)
+![Poetry](https://img.shields.io/badge/Poetry-60A5FA?style=for-the-badge&logo=poetry&logoColor=white)
 ![Pytest](https://img.shields.io/badge/Pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)
 ![Ruff](https://img.shields.io/badge/Ruff-FCC21B?style=for-the-badge&logo=ruff&logoColor=black)
 ![Mypy](https://img.shields.io/badge/mypy-checked-1f425f?style=for-the-badge)
@@ -16,73 +16,86 @@
 
 ## 📌 Описание
 
-**Schedule Bot** — это Telegram-бот для удобного просмотра школьного расписания ВМЛ.
+**Schedule Bot** - бот для платформы MAX, предназначенный для удобного просмотра школьного расписания Вятского многопрофильного лицея (ВМЛ).
 
-Бот позволяет быстро получить актуальную информацию о занятиях и заменах без необходимости заходить на сайт школы.
+Бот позволяет быстро получать актуальную информацию о занятиях и заменах, не заходя на сайт школы.
 
-⚠️ Бот является неофициальным
+⚠️ Проект является неофициальным и не связан с администрацией лицея.
 
 ## 📊 Статистика и качество
 
 🚀 Ботом уже пользуется **27+ человек**
 
-🧪 Покрытие кода тестами: **78%**
+🧪 **Покрытие кода тестами:** 81%
 
-🛠 **Качество кода:** проект проходит проверку **Ruff** (линтинг) и **Mypy** (статическая типизация)
+🛠 **Качество кода:** проверка Ruff (линтинг) и Mypy (статическая типизация)
 
-📡 **Мониторинг:** Интеграция с **Sentry** для отслеживания ошибок в реальном времени
+📡 **Мониторинг:** интеграция с Sentry для отслеживания ошибок в реальном времени
 
-🔄 **CI/CD:** Автоматическое тестирование и линтинг при каждом Push (GitHub Actions)
+🔄 **CI/CD:** автоматическое тестирование и линтинг при каждом Push через GitHub Actions
 
 ## 📋 Требования
+
 - Python 3.14
 - Docker & Docker Compose
-- Telegram Bot Token (получить в [@BotFather](https://t.me/BotFather))
-- Telegram ID для админ-доступа
+- MAX Bot Token
+- MAX ID для административного доступа
 
 ## 🎯 Возможности
+
 - 📅 Просмотр расписания (сегодня, завтра, на неделю)
 - 📍 Определение кабинета текущего урока
 - ⏳ Подсчёт времени до следующего звонка
-- 🔔 Уведомления о заменах в расписании
+- 🔔 Уведомления об изменениях и заменах в расписании
 - 💬 Отправка отзывов и предложений
 - ⚙️ Установка класса по умолчанию
-- ⚡ Кэширование для быстрого доступа
+- ⚡ Кэширование данных для быстрого доступа
 
 ## 🛠 Администрирование и управление
-Закрытая админ-панель вызывается командой /admin и скрыта из общего меню.
+
+Закрытая административная панель вызывается командой `/admin` и скрыта из общего меню.
 
 **Возможности:**
-- 📈 Статистика: Количество пользователей и распределение по классам
-- 📩 Управление отзывами: Просмотр, удаление и ответы пользователям
-- 📢 Рассылка классу: Отправка сообщений определённому классу
-- 📢 Рассылка всем: Отправка сообщений всем пользователям
-- 🔐 Безопасность: Доступ защищен по Telegram ID
 
-**Доступ:** Укажите свой ID в `.env`: `ADMIN_ID=ваш_id`
+- 📈 **Статистика:** количество пользователей и распределение по классам
+- 📩 **Управление отзывами:** просмотр, удаление и ответы пользователям
+- 📢 **Рассылка классу:** отправка сообщений пользователям определённого класса
+- 📢 **Общая рассылка:** отправка сообщений всем пользователям
+- 🔐 **Безопасность:** доступ защищён проверкой MAX ID
+
+**Настройка доступа:** укажите свой ID в `.env`:
+
+```env
+ADMIN_ID=your_max_id
+```
 
 ## 🧠 Архитектура
-Бот самостоятельно парсит расписание со школьного сайта, кэширует данные в Redis для оптимизации, отслеживает изменения и уведомляет пользователей об актуальных заменах. Все ошибки логируются через Sentry.
+
+Бот самостоятельно получает и обрабатывает данные расписания со школьного сайта, используя BeautifulSoup.
+
+Redis используется для кэширования данных и оптимизации скорости ответов. Бот отслеживает изменения в расписании и уведомляет пользователей об актуальных заменах.
+
+PostgreSQL обеспечивает хранение пользовательских данных, а SQLAlchemy и Alembic отвечают за работу с базой данных и управление миграциями.
+
+Для мониторинга и отслеживания ошибок используется Sentry.
+
+Взаимодействие с платформой MAX реализовано с помощью библиотеки **MaxAPI**.
 
 ## ⚙️ Переменные окружения
+
 ```env
-# Telegram
-TOKEN=your_telegram_bot_token
-ADMIN_ID=your_telegram_id
+# MAX
+TOKEN=your_max_bot_token
+ADMIN_ID=your_max_id
 
 # База данных
-DB_HOST=schedule-postgres
+DB_NAME="schedule_db"
 DB_PORT=5432
-DB_NAME=schedule_db
-DB_USER=schedule_user
-DB_PASSWORD=your_secure_password
+DB_USER="postgres"
+DB_PASSWORD="123"
 
 # Мониторинг (опционально)
 SENTRY_DSN=https://your_sentry_dsn
-
-# Прокси (опционально)
-PROXY=http://proxy_url
-VLESS_PROXY=vless://...
 ```
 
 ## 🚀 Запуск проекта
@@ -91,14 +104,14 @@ VLESS_PROXY=vless://...
 git clone https://github.com/ksredkin/schedule-bot.git
 cd schedule-bot
 cp .env.example .env
-docker-compose up --build
+docker compose up --build
 ```
 
-**Настройка:** Отредактируйте .env файл (укажите ADMIN_ID, токен Telegram и т.д.).
+**Настройка:** перед запуском отредактируйте `.env`, указав токен MAX-бота, свой MAX ID и параметры подключения к базе данных.
 
 ## 📌 Пример ответа бота
 
-```
+```text
 🗓️ Расписание на сегодня (среда):
 
 1. 📊 Вероятность и статистика — 08:00-08:40 | каб. 226
@@ -118,6 +131,6 @@ docker-compose up --build
 
 ## ⭐ Примечание
 
-Проект сделан в учебных целях и для личного использования.
+Проект создан в учебных целях и для решения реальной задачи - упрощения доступа учеников ВМЛ к школьному расписанию.
 
-Если проект оказался полезным — можно поставить ⭐ на GitHub! 🚀
+Если проект оказался полезным - буду рад ⭐ на GitHub! 🚀

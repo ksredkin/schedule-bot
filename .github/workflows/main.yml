@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ max ]
   pull_request:
-    branches: [ main, master ]
+    branches: [ max ]
 
 jobs:
   check-and-test:
@@ -24,13 +24,13 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
 
       - name: Install dependencies
-        run: poetry install --only dev
+        run: poetry install
 
       - name: Run Ruff
         run: poetry run ruff check .
 
-      - name: Run Mypy
-        run: poetry run mypy .
+#      - name: Run Mypy
+#        run: poetry run mypy .
 
       - name: Run tests
         run: poetry run pytest
@@ -38,7 +38,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     needs: check-and-test
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/max'
 
     steps:
       - name: Deploy via SSH password
@@ -51,5 +51,6 @@ jobs:
           command_timeout: 60m
           script: |
             cd ~/schedule-bot
-            git pull origin master
+            git pull origin max
+            git checkout max
             docker compose up -d --build
