@@ -6,4 +6,4 @@ class Settings(BaseSettings):
     admin_id: int
 
 
-settings = Settings()
+settings = Settings() # type: ignore

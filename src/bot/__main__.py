@@ -3,14 +3,13 @@ import os
 
 import sentry_sdk
 
-# from aiogram.client.session.aiohttp import AiohttpSession
 from maxapi import Bot, Dispatcher
 from maxapi.enums.http_method import HTTPMethod
 from maxapi.enums.parse_mode import ParseMode
 
-# from src.bot.middlewares.throttling import ThrottlingMiddleware
-# from src.bot.redis_client.client import r
-# from src.bot.services.throttling_service import ThrottlingService
+from src.bot.middlewares.throttling import ThrottlingMiddleware
+from src.bot.redis_client.client import r
+from src.bot.services.throttling_service import ThrottlingService
 from src.bot.services.update_changes_cache_service import (
     start_update_changes_cache_service,
 )
@@ -77,7 +76,7 @@ async def start_bot(bot: Bot) -> None:
     logger.info("Бот запущен")
     dp = Dispatcher()
 
-    # dp.message.middleware(ThrottlingMiddleware(ThrottlingService(r)))
+    dp.register_outer_middleware(ThrottlingMiddleware(ThrottlingService(r)))
 
     database_session_middleware = DatabaseSessionMiddleware(sessionmaker)
     dp.register_outer_middleware(database_session_middleware)

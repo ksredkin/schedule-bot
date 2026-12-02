@@ -1,7 +1,7 @@
 from typing import Any, Awaitable, Callable, Dict
 
-from aiogram import BaseMiddleware
-from aiogram.types import Message
+from maxapi.filters.middleware import BaseMiddleware
+from maxapi.types import UpdateUnion, MessageCreated
 
 from src.bot.services.throttling_service import ThrottlingService
 
@@ -13,17 +13,20 @@ class ThrottlingMiddleware(BaseMiddleware):
 
     async def __call__(
         self,
-        handler: Callable[[Message, Dict[str, Any]], Awaitable[Any]],
-        event: Message,  # type: ignore
-        data: Dict[str, Any],
+        handler: Callable[[UpdateUnion, Dict[str, Any]], Awaitable[Any]],
+        event_object: UpdateUnion,
+        data: dict[str, Any],
     ) -> Any:
-        if not event.from_user:
+        if not isinstance(event_object, MessageCreated):
+            return await handler(event_object, data)
+        
+        if not event_object.from_user:
             return
 
-        if await self.service.is_spaming(event.from_user.id):
-            await event.reply(
+        if await self.service.is_spaming(event_object.from_user.user_id):
+            await event_object.message.reply(
                 "⌛ Пожалуйста, не спамьте командами. Подождите немного перед повторной попыткой."
             )
             return
 
-        return await handler(event, data)
+        return await handler(event_object, data)
