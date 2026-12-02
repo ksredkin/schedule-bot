@@ -2,40 +2,37 @@ from datetime import datetime
 
 import pytz
 from maxapi import Router
+from maxapi.context import MemoryContext
 from maxapi.exceptions import MaxApiError
 from maxapi.types import AttachmentUpload, Command, InputMedia, MessageCreated
-
-from maxapi.context import MemoryContext
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bot.keyboards.inline import (
     create_cancel_inline_keyboard,
     create_inline_keyboard,
 )
-from src.bot.messages.common import start_message
-from src.bot.middlewares.grade import GradeMiddleware
+from src.bot.messages.common import before_review_message, start_message
 from src.bot.middlewares.admin import AdminMiddleware
-from src.bot.repositories.user_repository import UserRepository
+from src.bot.middlewares.grade import GradeMiddleware
 from src.bot.repositories.review_repository import ReviewRepository
+from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.services.schedule_service import get_schedule_by_grade
-
 from src.bot.states.review_states import ReviewCreate
 from src.bot.utils.constants import classes, days_map
 from src.bot.utils.formatters import (
+    get_admin_panel_message,
     get_bell_message,
+    get_changes_message,
     get_lesson_message,
     get_next_lesson_message,
     get_schedule_message,
     get_schedule_today_message,
     get_schedule_tomorrow_message,
-    get_changes_message,
-    get_admin_panel_message,
 )
 from src.bot.utils.logger import Logger
-from src.bot.utils.time_utils import get_current_lesson, get_time_to_bell
 from src.bot.utils.parser import get_changes_url
-from src.bot.messages.common import before_review_message
+from src.bot.utils.time_utils import get_current_lesson, get_time_to_bell
 
 command_router = Router()
 logger = Logger(__name__).get_logger()
@@ -123,7 +120,7 @@ async def start(event: MessageCreated, db_session: AsyncSession) -> None:
 
 @command_router.message_created(Command("set_my_class"))
 async def set_my_class(event: MessageCreated) -> None:
-    if not event.from_user.user_id:
+    if not event.from_user or not event.from_user.user_id:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
@@ -413,9 +410,7 @@ async def review(event: MessageCreated, context: MemoryContext) -> None:
         logger.warning("Получено сообщение без информации о пользователе")
         return
 
-    logger.info(
-        f"Пользователь {event.from_user.user_id} вызвал команду /review"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} вызвал команду /review")
 
     await context.set_state(ReviewCreate.waiting_for_review)
     await event.message.answer(

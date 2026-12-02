@@ -2,17 +2,9 @@ import asyncio
 import os
 
 import sentry_sdk
-
 from maxapi import Bot, Dispatcher
 from maxapi.enums.http_method import HTTPMethod
 from maxapi.enums.parse_mode import ParseMode
-
-from src.bot.middlewares.throttling import ThrottlingMiddleware
-from src.bot.redis_client.client import r
-from src.bot.services.throttling_service import ThrottlingService
-from src.bot.services.update_changes_cache_service import (
-    start_update_changes_cache_service,
-)
 from maxapi.types import BotCommand
 from pydantic import BaseModel
 from sentry_sdk.integrations.aiohttp import AioHttpIntegration
@@ -21,8 +13,13 @@ from src.bot.database.connection import sessionmaker
 from src.bot.handlers.callback import callback_router
 from src.bot.handlers.command import command_router
 from src.bot.handlers.message import message_router
-
 from src.bot.middlewares.database import DatabaseSessionMiddleware
+from src.bot.middlewares.throttling import ThrottlingMiddleware
+from src.bot.redis_client.client import r
+from src.bot.services.throttling_service import ThrottlingService
+from src.bot.services.update_changes_cache_service import (
+    start_update_changes_cache_service,
+)
 from src.bot.utils.logger import Logger
 
 logger = Logger(__name__).get_logger()
@@ -104,7 +101,7 @@ async def main() -> None:
         raise
 
     finally:
-        if bot:
+        if bot and bot.session:
             await bot.session.close()
 
 

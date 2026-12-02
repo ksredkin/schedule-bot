@@ -1,4 +1,3 @@
-from collections.abc import Awaitable, Callable
 from typing import Any, Awaitable, Callable, Dict
 
 from maxapi.filters.middleware import BaseMiddleware

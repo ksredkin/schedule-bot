@@ -1,7 +1,7 @@
 from typing import Any, Awaitable, Callable, Dict
 
 from maxapi.filters.middleware import BaseMiddleware
-from maxapi.types import UpdateUnion, MessageCreated
+from maxapi.types import MessageCreated, UpdateUnion
 
 from src.bot.services.throttling_service import ThrottlingService
 
@@ -19,7 +19,7 @@ class ThrottlingMiddleware(BaseMiddleware):
     ) -> Any:
         if not isinstance(event_object, MessageCreated):
             return await handler(event_object, data)
-        
+
         if not event_object.from_user:
             return
 

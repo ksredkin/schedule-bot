@@ -1,5 +1,5 @@
 import os
-from unittest.mock import AsyncMock, patch, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 os.environ["REDIS_PORT"] = "6379"
 os.environ["REDIS_HOST"] = "localhost"

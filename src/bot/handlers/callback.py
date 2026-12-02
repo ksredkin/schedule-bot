@@ -1,25 +1,25 @@
+import html
+
 from maxapi import F, Router
 from maxapi.context import MemoryContext
 from maxapi.types import MessageCallback
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.bot.repositories.user_repository import UserRepository
-from src.bot.services.cache_service import cache_service
-
-from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
-from src.bot.states.review_states import ReviewReply
-from src.bot.middlewares.admin import AdminMiddleware
-from src.bot.utils.logger import Logger
-from src.bot.utils.formatters import (
-    get_admin_panel_message,
-)
 from src.bot.keyboards.inline import (
     create_cancel_inline_keyboard,
     create_inline_keyboard,
 )
+from src.bot.middlewares.admin import AdminMiddleware
 from src.bot.repositories.review_repository import ReviewRepository
-import html
+from src.bot.repositories.user_repository import UserRepository
+from src.bot.services.cache_service import cache_service
+from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
+from src.bot.states.review_states import ReviewReply
 from src.bot.utils.constants import classes
+from src.bot.utils.formatters import (
+    get_admin_panel_message,
+)
+from src.bot.utils.logger import Logger
 
 callback_router = Router()
 logger = Logger(__name__).get_logger()
@@ -68,12 +68,9 @@ async def cancell(event: MessageCallback, context: MemoryContext) -> None:
 
 
 @callback_router.message_callback(
-    F.callback.payload == "get_admin_panel", 
-    AdminMiddleware()
+    F.callback.payload == "get_admin_panel", AdminMiddleware()
 )
-async def get_admin_panel(
-    event: MessageCallback, db_session: AsyncSession
-) -> None:
+async def get_admin_panel(event: MessageCallback, db_session: AsyncSession) -> None:
     if (
         not event.from_user
         or not event.message
@@ -83,9 +80,7 @@ async def get_admin_panel(
         logger.warning("Получен некорректный callback")
         return
 
-    logger.info(
-        f"Пользователь {event.from_user.user_id} вызвал команду /admin"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} вызвал команду /admin")
 
     user_repository = UserRepository(db_session)
     review_repository = ReviewRepository(db_session)
@@ -109,17 +104,13 @@ async def get_admin_panel(
         get_admin_panel_message(total_users, user_count_by_grades),
         attachments=[create_inline_keyboard(buttons)],
     )
-    logger.info(
-        f"Пользователь {event.from_user.user_id} получил админ-панель"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} получил админ-панель")
 
 
 @callback_router.message_callback(
     F.callback.payload == "get_pending_reviews", AdminMiddleware()
 )
-async def get_pending_reviews(
-    event: MessageCallback, db_session: AsyncSession
-) -> None:
+async def get_pending_reviews(event: MessageCallback, db_session: AsyncSession) -> None:
     if (
         not event.from_user
         or not event.message
@@ -166,9 +157,7 @@ async def get_pending_reviews(
     F.callback.payload.startswith("select_review"),
     AdminMiddleware(),
 )
-async def select_review(
-    event: MessageCallback, db_session: AsyncSession
-) -> None:
+async def select_review(event: MessageCallback, db_session: AsyncSession) -> None:
     if (
         not event.from_user
         or not event.message
@@ -211,17 +200,14 @@ async def select_review(
     await event.message.edit(
         text, attachments=[create_inline_keyboard(buttons, [3, 1])]
     )
-    logger.info(
-        f"Пользователь {event.from_user.user_id} получил информацию об отзыве"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} получил информацию об отзыве")
+
 
 @callback_router.message_callback(
     F.callback.payload.startswith("mark_reviewed"),
     AdminMiddleware(),
 )
-async def mark_reviewed(
-    event: MessageCallback, db_session: AsyncSession
-) -> None:
+async def mark_reviewed(event: MessageCallback, db_session: AsyncSession) -> None:
     if (
         not event.from_user
         or not event.message
@@ -251,9 +237,7 @@ async def mark_reviewed(
     F.callback.payload.startswith("delete_review"),
     AdminMiddleware(),
 )
-async def delete_review(
-    event: MessageCallback, db_session: AsyncSession
-) -> None:
+async def delete_review(event: MessageCallback, db_session: AsyncSession) -> None:
     if (
         not event.from_user
         or not event.message
@@ -273,9 +257,7 @@ async def delete_review(
     await event.message.edit(
         "✅ Отзыв удален.", attachments=[create_inline_keyboard(buttons)]
     )
-    logger.info(
-        f"Пользователь {event.from_user.user_id} удалил отзыв с id {review_id}"
-    )
+    logger.info(f"Пользователь {event.from_user.user_id} удалил отзыв с id {review_id}")
 
 
 @callback_router.message_callback(
@@ -466,7 +448,9 @@ async def delete_archived_review(
     )
 
 
-@callback_router.message_callback(F.callback.payload == "broadcast_all", AdminMiddleware())
+@callback_router.message_callback(
+    F.callback.payload == "broadcast_all", AdminMiddleware()
+)
 async def broadcast_all(event: MessageCallback, context: MemoryContext) -> None:
     if (
         not event.from_user
@@ -487,7 +471,9 @@ async def broadcast_all(event: MessageCallback, context: MemoryContext) -> None:
     )
 
 
-@callback_router.message_callback(F.callback.payload == "broadcast_class", AdminMiddleware())
+@callback_router.message_callback(
+    F.callback.payload == "broadcast_class", AdminMiddleware()
+)
 async def broadcast_class(event: MessageCallback, context: MemoryContext) -> None:
     if (
         not event.from_user

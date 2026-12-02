@@ -1,10 +1,9 @@
-import os
 from typing import Any, Awaitable, Callable, Dict
 
 from maxapi.filters.middleware import BaseMiddleware
 from maxapi.types import UpdateUnion
-from src.bot.core.settings import settings
 
+from src.bot.core.settings import settings
 from src.bot.utils.logger import Logger
 
 logger = Logger(__name__).get_logger()

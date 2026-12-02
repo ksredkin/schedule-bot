@@ -8,7 +8,7 @@ def _build_keyboard(
     buttons: dict[str, str],
     sizes: Sequence[int] = (1,),
 ) -> InlineKeyboardBuilder:
-    builder = InlineKeyboardBuilder()
+    builder = InlineKeyboardBuilder()  # type: ignore[no-untyped-call]
     for text, callback_payload in buttons.items():
         builder.add(CallbackButton(text=text, payload=callback_payload))
     builder.adjust(*sizes)

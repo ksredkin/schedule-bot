@@ -1,28 +1,26 @@
 import asyncio
 import html
 
-from maxapi import F, Router
+from maxapi import Router
 from maxapi.context import MemoryContext
-from maxapi.types import MessageCreated, Attachment, AttachmentPayload
+from maxapi.types import Attachment, AttachmentPayload, MessageCreated
 from sqlalchemy.ext.asyncio import AsyncSession
-from src.bot.middlewares.admin import AdminMiddleware
 
 from src.bot.core.config import MAX_REVIEWS_PER_USER_PER_DAY
+from src.bot.core.settings import settings
 from src.bot.messages.common import after_review_message, too_many_reviews_message
+from src.bot.middlewares.admin import AdminMiddleware
 from src.bot.repositories.review_repository import ReviewRepository
 from src.bot.repositories.user_repository import UserRepository
 from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
 from src.bot.states.review_states import ReviewCreate, ReviewReply
 from src.bot.utils.logger import Logger
-from src.bot.core.settings import settings
 
 message_router = Router()
 logger = Logger(__name__).get_logger()
 
 
-@message_router.message_created(
-    ReviewCreate.waiting_for_review, AdminMiddleware()
-)
+@message_router.message_created(ReviewCreate.waiting_for_review, AdminMiddleware())
 async def handle_message(
     event: MessageCreated, context: MemoryContext, db_session: AsyncSession
 ) -> None:
@@ -85,7 +83,9 @@ async def handle_reply_message(
 
     if not review:
         logger.error(f"Отзыв с id {review_id} не найден")
-        await event.message.answer("Извините, отзыв не найден. Пожалуйста, попробуйте позже.")
+        await event.message.answer(
+            "Извините, отзыв не найден. Пожалуйста, попробуйте позже."
+        )
         await context.clear()
         return
 
@@ -133,11 +133,13 @@ async def handle_broadcast_all_message(
 
     text = event.message.body.text or ""
     raw_attachments = event.message.body.attachments or []
-    
+
     attachments_to_send: list[Attachment] = []
 
     for att in raw_attachments:
-        if att.type in ("image", "video", "audio", "file") and getattr(att, "payload", None):
+        if att.type in ("image", "video", "audio", "file") and getattr(
+            att, "payload", None
+        ):
             token = getattr(att.payload, "token", None)
             if token:
                 if att.type == "image":
@@ -146,11 +148,15 @@ async def handle_broadcast_all_message(
                     )
                 else:
                     attachments_to_send.append(
-                        Attachment(type=att.type, payload=AttachmentPayload(token=token))
+                        Attachment(
+                            type=att.type, payload=AttachmentPayload(token=token)
+                        )
                     )
 
     if not text and not attachments_to_send:
-        await event.message.answer("⚠️ Сообщение пустое или содержит неподдерживаемый тип вложений.")
+        await event.message.answer(
+            "⚠️ Сообщение пустое или содержит неподдерживаемый тип вложений."
+        )
         return
 
     user_repository = UserRepository(db_session)
@@ -228,7 +234,9 @@ async def handle_broadcast_class_message(
     attachments_to_send: list[Attachment] = []
 
     for att in raw_attachments:
-        if att.type in ("image", "video", "audio", "file") and getattr(att, "payload", None):
+        if att.type in ("image", "video", "audio", "file") and getattr(
+            att, "payload", None
+        ):
             token = getattr(att.payload, "token", None)
             if token:
                 attachments_to_send.append(
