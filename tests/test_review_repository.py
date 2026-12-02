@@ -16,13 +16,13 @@ from src.bot.repositories.review_repository import ReviewRepository
 async def test_create_review(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
 
         assert isinstance(review, Review)
-        assert review.telegram_id == telegram_id
+        assert review.max_id == max_id
         assert review.text == text
 
 
@@ -30,15 +30,15 @@ async def test_create_review(sessionmaker):
 async def test_get_review_by_id(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
         retrieved_review = await review_repository.get_by_id(review.id)
 
         assert isinstance(retrieved_review, Review)
         assert retrieved_review.id == review.id
-        assert retrieved_review.telegram_id == telegram_id
+        assert retrieved_review.max_id == max_id
         assert retrieved_review.text == text
 
 
@@ -46,10 +46,10 @@ async def test_get_review_by_id(sessionmaker):
 async def test_get_pending_reviews(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        await review_repository.create(telegram_id, text)
+        await review_repository.create(max_id, text)
         pending_reviews = await review_repository.get_pending_reviews()
 
         assert isinstance(pending_reviews, list)
@@ -61,10 +61,10 @@ async def test_get_pending_reviews(sessionmaker):
 async def test_update_review_status(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
         await review_repository.update_status(review.id, "approved")
         updated_review = await review_repository.get_by_id(review.id)
 
@@ -77,11 +77,11 @@ async def test_update_review_status(sessionmaker):
 async def test_get_count_by_user_today(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        await review_repository.create(telegram_id, text)
-        count = await review_repository.get_count_by_user_today(telegram_id)
+        await review_repository.create(max_id, text)
+        count = await review_repository.get_count_by_user_today(max_id)
 
         assert isinstance(count, int)
         assert count > 0
@@ -91,10 +91,10 @@ async def test_get_count_by_user_today(sessionmaker):
 async def test_delete_review_by_id(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
         await review_repository.delete_by_id(review.id)
         deleted_review = await review_repository.get_by_id(review.id)
 
@@ -105,10 +105,10 @@ async def test_delete_review_by_id(sessionmaker):
 async def test_create_review_empty_text(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = ""
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
 
         assert isinstance(review, Review)
         assert review.text == ""
@@ -139,10 +139,10 @@ async def test_get_count_by_user_today_empty(sessionmaker):
 async def test_get_all_reviews(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        await review_repository.create(telegram_id, text)
+        await review_repository.create(max_id, text)
         all_reviews = await review_repository.get_all_reviews()
 
         assert isinstance(all_reviews, list)
@@ -153,10 +153,10 @@ async def test_get_all_reviews(sessionmaker):
 async def test_get_archived_reviews(sessionmaker):
     async with sessionmaker() as session:
         review_repository = ReviewRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         text = "This is a test review."
 
-        review = await review_repository.create(telegram_id, text)
+        review = await review_repository.create(max_id, text)
         await review_repository.update_status(review.id, "reviewed")
         archived_reviews = await review_repository.get_archived_reviews()
 

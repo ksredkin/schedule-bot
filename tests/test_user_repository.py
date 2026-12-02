@@ -17,13 +17,13 @@ from src.bot.repositories.user_repository import UserRepository
 async def test_create_user(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user = await user_repository.create_user(telegram_id, grade)
+        user = await user_repository.create_user(max_id, grade)
 
         assert isinstance(user, User)
-        assert user.telegram_id == telegram_id
+        assert user.max_id == max_id
         assert user.grade == grade.lower()
 
 
@@ -31,17 +31,17 @@ async def test_create_user(sessionmaker):
 async def test_create_existing_user(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user1 = await user_repository.create_user(telegram_id, grade)
+        user1 = await user_repository.create_user(max_id, grade)
 
         assert isinstance(user1, User)
-        assert user1.telegram_id == telegram_id
+        assert user1.max_id == max_id
         assert user1.grade == grade.lower()
 
         with pytest.raises(IntegrityError):
-            await user_repository.create_user(telegram_id, grade)
+            await user_repository.create_user(max_id, grade)
 
 
 @pytest.mark.asyncio
@@ -53,45 +53,45 @@ async def test_get_users(sessionmaker):
         assert isinstance(users1, list)
         assert len(users1) == 0
 
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user1 = await user_repository.create_user(telegram_id, grade)
+        user1 = await user_repository.create_user(max_id, grade)
 
         assert isinstance(user1, User)
-        assert user1.telegram_id == telegram_id
+        assert user1.max_id == max_id
         assert user1.grade == grade.lower()
 
         users2 = await user_repository.get_users()
 
         assert isinstance(users2, list)
         assert len(users2) == 1
-        assert users2[0].telegram_id == user1.telegram_id
+        assert users2[0].max_id == user1.max_id
         assert users2[0].grade == user1.grade.lower()
         assert users2[0].id == user1.id
 
 
 @pytest.mark.asyncio
-async def test_get_user_by_telegram_id(sessionmaker):
+async def test_get_user_by_max_id(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
 
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user1 = await user_repository.get_user_by_telegram_id(telegram_id)
+        user1 = await user_repository.get_user_by_max_id(max_id)
         assert user1 is None
 
-        user1 = await user_repository.create_user(telegram_id, grade)
+        user1 = await user_repository.create_user(max_id, grade)
 
         assert isinstance(user1, User)
-        assert user1.telegram_id == telegram_id
+        assert user1.max_id == max_id
         assert user1.grade == grade.lower()
 
-        user2 = await user_repository.get_user_by_telegram_id(telegram_id)
+        user2 = await user_repository.get_user_by_max_id(max_id)
 
         assert isinstance(user2, User)
-        assert user2.telegram_id == user1.telegram_id
+        assert user2.max_id == user1.max_id
         assert user2.grade == user1.grade.lower()
         assert user2.id == user1.id
 
@@ -101,21 +101,21 @@ async def test_update_user_grade(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
 
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user1 = await user_repository.create_user(telegram_id, grade)
+        user1 = await user_repository.create_user(max_id, grade)
 
         assert isinstance(user1, User)
-        assert user1.telegram_id == telegram_id
+        assert user1.max_id == max_id
         assert user1.grade == grade.lower()
 
         new_grade = "11А"
 
-        user2 = await user_repository.update_user_grade(telegram_id, new_grade)
+        user2 = await user_repository.update_user_grade(max_id, new_grade)
 
         assert isinstance(user2, User)
-        assert user2.telegram_id == user1.telegram_id
+        assert user2.max_id == user1.max_id
         assert user2.grade == new_grade.lower()
         assert user2.id == user1.id
 
@@ -125,10 +125,10 @@ async def test_update_invalid_user_grade(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
 
-        telegram_id = 123456789
+        max_id = 123456789
         grade = "10A"
 
-        user = await user_repository.update_user_grade(telegram_id, grade)
+        user = await user_repository.update_user_grade(max_id, grade)
 
         assert user is None
 
@@ -137,12 +137,12 @@ async def test_update_invalid_user_grade(sessionmaker):
 async def test_create_user_without_grade(sessionmaker):
     async with sessionmaker() as session:
         user_repository = UserRepository(session)
-        telegram_id = 999
+        max_id = 999
 
-        user = await user_repository.create_user(telegram_id, None)
+        user = await user_repository.create_user(max_id, None)
 
         assert isinstance(user, User)
-        assert user.telegram_id == telegram_id
+        assert user.max_id == max_id
         assert user.grade is None
 
 
@@ -155,14 +155,14 @@ async def test_get_total_users(sessionmaker):
 
         assert no_users == 0
 
-        telegram_id = 123
+        max_id = 123
         user_grade = "11А"
 
-        user = await user_repository.create_user(telegram_id, user_grade)
+        user = await user_repository.create_user(max_id, user_grade)
 
         assert user is not None
         assert isinstance(user, User)
-        assert user.telegram_id == telegram_id
+        assert user.max_id == max_id
         assert user.grade == user_grade.lower()
 
         users = await user_repository.get_total_users()
@@ -179,14 +179,14 @@ async def test_get_user_count_by_grades(sessionmaker):
 
         assert no_users == {}
 
-        telegram_id = 123
+        max_id = 123
         user_grade = "11А"
 
-        user = await user_repository.create_user(telegram_id, user_grade)
+        user = await user_repository.create_user(max_id, user_grade)
 
         assert user is not None
         assert isinstance(user, User)
-        assert user.telegram_id == telegram_id
+        assert user.max_id == max_id
         assert user.grade == user_grade.lower()
 
         users = await user_repository.get_user_count_by_grades()
@@ -211,18 +211,18 @@ async def test_get_users_by_class(sessionmaker):
 
         assert no_users == []
 
-        telegram_id = 123
+        max_id = 123
         user_grade = "10A"
 
-        user = await user_repository.create_user(telegram_id, user_grade)
+        user = await user_repository.create_user(max_id, user_grade)
 
         assert user is not None
         assert isinstance(user, User)
-        assert user.telegram_id == telegram_id
+        assert user.max_id == max_id
         assert user.grade == user_grade.lower()
 
         users = await user_repository.get_users_by_class("10A")
         assert isinstance(users, list)
         assert len(users) == 1
-        assert users[0].telegram_id == telegram_id
+        assert users[0].max_id == max_id
         assert users[0].grade == user_grade.lower()

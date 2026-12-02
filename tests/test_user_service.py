@@ -28,11 +28,11 @@ async def test_resolve_grade_from_cache(mocker: Any) -> None:
     )
 
     repo = AsyncMock()
-    repo.get_user_by_telegram_id.return_value = "10А"
+    repo.get_user_by_max_id.return_value = "10А"
 
     message = AsyncMock()
-    message.text = "/command"
-    message.from_user.id = 12345
+    message.body.text = "/command"
+    message.from_user.user_id = 12345
 
     result = await resolve_grade(message, repo, "command")
 
@@ -52,11 +52,11 @@ async def test_resolve_grade_with_none_sentinel_cache(mocker: Any) -> None:
     )
 
     repo = AsyncMock()
-    repo.get_user_by_telegram_id.return_value = None
+    repo.get_user_by_max_id.return_value = None
 
     message = AsyncMock()
-    message.text = "/command"
-    message.from_user.id = 12345
+    message.body.text = "/command"
+    message.from_user.user_id = 12345
 
     with pytest.raises(GradeNotSelectedError):
         await resolve_grade(message, repo, "command")
@@ -78,11 +78,11 @@ async def test_resolve_grade_from_database(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = "/command"
-    message.from_user.id = 12345
+    message.body.text = "/command"
+    message.from_user.user_id = 12345
 
     result = await resolve_grade(message, repo, "command")
 
@@ -105,7 +105,7 @@ async def test_resolve_grade_with_no_message(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     result = await resolve_grade(None, repo, "command")
 
@@ -128,11 +128,11 @@ async def test_resolve_grade_with_no_message_text(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = None
-    message.from_user.id = 12345
+    message.body.text = None
+    message.from_user.user_id = 12345
 
     result = await resolve_grade(message, repo, "command")
 
@@ -155,10 +155,11 @@ async def test_resolve_grade_with_no_message_from_user(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = "/command"
+    message.sender = None
+    message.body.text = "/command"
     message.from_user = None
 
     result = await resolve_grade(message, repo, "command")
@@ -181,10 +182,10 @@ async def test_resolve_grade_with_class_in_message(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = "/command 8 ТЕХ"
+    message.body.text = "/command 8 ТЕХ"
     message.from_user = 12345
 
     result = await resolve_grade(message, repo, "command")
@@ -207,10 +208,10 @@ async def test_resolve_grade_with_invalid_class_in_message(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = "/command 9Ь"
+    message.body.text = "/command 9Ь"
     message.from_user = 12345
 
     with pytest.raises(GradeNotFoundError):
@@ -232,10 +233,10 @@ async def test_resolve_grade_with_invalid_text_in_message(mocker: Any) -> None:
     repo = AsyncMock()
     user = Mock()
     user.grade = "10А"
-    repo.get_user_by_telegram_id.return_value = user
+    repo.get_user_by_max_id.return_value = user
 
     message = AsyncMock()
-    message.text = "/command информатика лучше музыки"
+    message.body.text = "/command информатика лучше музыки"
     message.from_user = 12345
 
     with pytest.raises(InvalidCommandError):
