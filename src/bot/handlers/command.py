@@ -4,7 +4,13 @@ import pytz
 from maxapi import Router
 from maxapi.context import MemoryContext
 from maxapi.exceptions import MaxApiError
-from maxapi.types import AttachmentUpload, Command, InputMedia, MessageCreated
+from maxapi.types import (
+    AttachmentUpload,
+    BotStarted,
+    Command,
+    InputMedia,
+    MessageCreated,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.bot.keyboards.inline import (
@@ -38,47 +44,40 @@ command_router = Router()
 logger = Logger(__name__).get_logger()
 
 
-@command_router.message_created(Command("start"))
-async def start(event: MessageCreated, db_session: AsyncSession) -> None:
-    logger.info(f"Пользователь {event.from_user.user_id} вызвал команду /start")
+@command_router.bot_started()
+async def start(event: BotStarted, db_session: AsyncSession) -> None:
+    user_id = event.user.user_id
 
-    user_class_in_cache = await cache_service.get_user_class_from_cache(
-        event.from_user.user_id
-    )
+    async def send_reply(**kwargs):
+        return await event.bot.send_message(chat_id=event.chat_id, **kwargs)
+
+    logger.info(f"Пользователь {user_id} запустил бота")
+
+    user_class_in_cache = await cache_service.get_user_class_from_cache(user_id)
 
     if user_class_in_cache is None:
-        logger.info(f"Класс пользователя {event.from_user.user_id} не найден в кэше")
+        logger.info(f"Класс пользователя {user_id} не найден в кэше")
         user_repository = UserRepository(db_session)
-        user = await user_repository.get_user_by_max_id(event.from_user.user_id)
+        user = await user_repository.get_user_by_max_id(user_id)
 
         if not user:
             logger.info(
-                f"Пользователь {event.from_user.user_id} не найден в базе данных, создается новый пользователь"
+                f"Пользователь {user_id} не найден в базе данных, создается новый пользователь"
             )
-            await user_repository.create_user(
-                max_id=event.from_user.user_id, grade=None
-            )
-            await cache_service.set_user_class_in_cache(event.from_user.user_id, None)
+            await user_repository.create_user(max_id=user_id, grade=None)
+            await cache_service.set_user_class_in_cache(user_id, None)
         else:
             if user.grade:
                 logger.info(
-                    f"Класс пользователя {event.from_user.user_id} найден в базе данных: {user.grade}, сохраняется в кэше"
+                    f"Класс пользователя {user_id} найден в базе данных: {user.grade}, сохраняется в кэше"
                 )
-                await cache_service.set_user_class_in_cache(
-                    event.from_user.user_id, str(user.grade)
-                )
+                await cache_service.set_user_class_in_cache(user_id, str(user.grade))
             else:
-                logger.info(
-                    f"Класс пользователя {event.from_user.user_id} не установлен в базе данных"
-                )
-                await cache_service.set_user_class_in_cache(
-                    event.from_user.user_id, None
-                )
+                logger.info(f"Класс пользователя {user_id} не установлен в базе данных")
+                await cache_service.set_user_class_in_cache(user_id, None)
 
     elif user_class_in_cache is False:
-        logger.info(
-            f"Класс пользователя {event.from_user.user_id} установлен как None в кэше"
-        )
+        logger.info(f"Класс пользователя {user_id} установлен как None в кэше")
 
     cached_image_id = await cache_service.get_image_id_from_cache("start")
     cached_token = await cache_service.get_image_token_from_cache("start")
@@ -89,12 +88,12 @@ async def start(event: MessageCreated, db_session: AsyncSession) -> None:
                 type="image",
                 payload={"token": cached_token, "photo_id": cached_image_id},
             )
-            await event.message.answer(
-                start_message, disable_link_preview=True, attachments=[image]
+            await send_reply(
+                text=start_message, disable_link_preview=True, attachments=[image]
             )
         except MaxApiError:
-            sent = await event.message.answer(
-                start_message,
+            sent = await send_reply(
+                text=start_message,
                 disable_link_preview=True,
                 attachments=[InputMedia(path="./src/bot/img/bot.png")],
             )
@@ -105,8 +104,8 @@ async def start(event: MessageCreated, db_session: AsyncSession) -> None:
                 "start", sent.message.body.attachments[0].payload.token
             )
     else:
-        sent = await event.message.answer(
-            start_message,
+        sent = await send_reply(
+            text=start_message,
             disable_link_preview=True,
             attachments=[InputMedia(path="./src/bot/img/bot.png")],
         )
