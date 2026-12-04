@@ -22,7 +22,6 @@ start_message = """Привет! 👋
 Если не указывать — используется выбранный по умолчанию</i>
 
 ⚠️ <b>Бот неофициальный</b>
-👨‍💻 <b>Автор:</b> @ksredkin
 🐈‍⬛ <b>GitHub:</b> github.com/ksredkin/schedule_bot"""
 
 profile_description = """📚 Расписание ВМЛ прямо в Telegram
