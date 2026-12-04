@@ -24,7 +24,7 @@ start_message = """Привет! 👋
 ⚠️ <b>Бот неофициальный</b>
 🐈‍⬛ <b>GitHub:</b> github.com/ksredkin/schedule_bot"""
 
-profile_description = """📚 Расписание ВМЛ прямо в Telegram
+profile_description = """📚 Расписание ВМЛ прямо в MAX
 
 Показывает уроки, кабинеты и время до звонка
 
