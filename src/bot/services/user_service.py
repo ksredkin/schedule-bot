@@ -7,7 +7,7 @@ from src.bot.core.exceptions import (
 )
 from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
-from src.bot.utils.constants import classes
+from src.bot.core.constants import classes
 
 
 async def resolve_grade(

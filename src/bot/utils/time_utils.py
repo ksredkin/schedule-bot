@@ -1,6 +1,6 @@
 from datetime import datetime, time, timedelta
 
-from src.bot.utils.constants import days_map
+from src.bot.core.constants import days_map
 
 
 def parse_time_range(time_str: str) -> tuple[time, time] | tuple[None, None]:

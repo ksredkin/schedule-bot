@@ -25,7 +25,7 @@ from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.services.schedule_service import get_schedule_by_grade
 from src.bot.states.review_states import ReviewCreate
-from src.bot.utils.constants import classes, days_map
+from src.bot.core.constants import classes, days_map
 from src.bot.utils.formatters import (
     get_admin_panel_message,
     get_bell_message,

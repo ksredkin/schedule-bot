@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Any, Dict, List
 
-from src.bot.utils.constants import emoji_prefixes
+from src.bot.core.constants import emoji_prefixes
 
 
 def format_schedule_day(
