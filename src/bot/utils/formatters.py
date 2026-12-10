@@ -4,6 +4,56 @@ from typing import Any, Dict, List
 from src.bot.utils.constants import emoji_prefixes
 
 
+def format_schedule_day(
+    lessons: Dict[str, Dict[str, Any]], lessons_gap: bool = False
+) -> str:
+    text = ""
+    for number, lesson in lessons.items():
+        name: Any = lesson.get("name")
+        time: Any = lesson.get("time")
+        group: Any = lesson.get("group")
+        cab: Any = lesson.get("cab", "—")
+
+        if (
+            not isinstance(name, str)
+            or not isinstance(time, str)
+            or not isinstance(cab, str)
+        ):
+            return (
+                "🚫 Ошибка при формировании расписания. Пожалуйста, попробуйте позже."
+            )
+
+        clean_name = name.strip()
+        if not clean_name or clean_name in ["-", "—"]:
+            continue
+
+        emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
+        emoji_prefix = emoji_prefix + " " if emoji_prefix else ""
+
+        if "groups" in lesson:
+            text += f"{number}. {emoji_prefix}<b>{name}</b> — {time.replace(' ', '')}\n"
+
+            if group:
+                text += f"   ├ группа {group} → каб. {cab if cab else '—'}\n"
+
+            lessons_groups = lesson.get("groups")
+
+            if not lessons_groups:
+                continue
+
+            for i, g in enumerate(lessons_groups):
+                prefix = "└" if len(lessons_groups) - 1 - i == 0 else "├"
+                text += f"   {prefix} группа {g.get('group', '—')} → каб. {g.get('cab', '—')}\n"
+
+        else:
+            text += f"{number}. {emoji_prefix}<b>{name}</b> — {time.replace(' ', '')} | каб. {cab if cab else '—'}\n"
+
+        if lessons_gap:
+            text += "\n"
+
+    return text
+
+
 def get_schedule_message(schedule: Dict[str, Dict[str, Dict[str, Any]]]) -> str:
     text = "<b>🗓️ Расписание на неделю:</b>\n\n"
 
@@ -18,40 +68,7 @@ def get_schedule_message(schedule: Dict[str, Dict[str, Dict[str, Any]]]) -> str:
             text += "\nУроков нет\n\n"
             continue
 
-        for number, lesson in lessons.items():
-            name: Any = lesson.get("name")
-            time: Any = lesson.get("time")
-            group: Any = lesson.get("group")
-            cab: Any = lesson.get("cab")
-
-            if (
-                not isinstance(name, str)
-                or not isinstance(time, str)
-                or not isinstance(cab, str)
-            ):
-                return "🚫 Ошибка при формировании расписания. Пожалуйста, попробуйте позже."
-
-            emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
-
-            if "groups" in lesson:
-                text += f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')}\n"
-
-                if group:
-                    text += f"   ├ группа {group} → каб. {cab}\n"
-
-                lessons_groups = lesson.get("groups")
-
-                if not lessons_groups:
-                    continue
-
-                for i, g in enumerate(lessons_groups):
-                    prefix = "└" if len(lessons_groups) - 1 - i == 0 else "├"
-                    text += f"   {prefix} группа {g['group']} → каб. {g['cab']}\n"
-
-            else:
-                text += f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')} | каб. {cab}\n"
-
-        text += "\n"
+        text += f"{format_schedule_day(lessons)}\n"
 
     return text
 
@@ -65,38 +82,7 @@ def get_schedule_today_message(
         text += "Уроков нет"
         return text
 
-    for number, lesson in schedule.items():
-        name = lesson.get("name")
-        time = lesson.get("time")
-        group = lesson.get("group")
-        cab = lesson.get("cab")
-
-        if (
-            not isinstance(name, str)
-            or not isinstance(time, str)
-            or not isinstance(cab, str)
-        ):
-            continue
-
-        emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
-
-        if "groups" in lesson:
-            text += (
-                f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')}\n"
-            )
-
-            if group:
-                text += f"   ├ группа {group} → каб. {cab}\n"
-
-            for i, g in enumerate(lesson["groups"]):
-                prefix = "└" if len(lesson["groups"]) - 1 - i == 0 else "├"
-                text += f"   {prefix} группа {g['group']} → каб. {g['cab']}\n"
-
-        else:
-            text += f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')} | каб. {cab}\n"
-
-        text += "\n"
-
+    text += format_schedule_day(schedule, lessons_gap=True)
     return text
 
 
@@ -109,38 +95,7 @@ def get_schedule_tomorrow_message(
         text += "Уроков нет"
         return text
 
-    for number, lesson in schedule.items():
-        name = lesson.get("name")
-        time = lesson.get("time")
-        group = lesson.get("group")
-        cab = lesson.get("cab")
-
-        if (
-            not isinstance(name, str)
-            or not isinstance(time, str)
-            or not isinstance(cab, str)
-        ):
-            continue
-
-        emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
-
-        if "groups" in lesson:
-            text += (
-                f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')}\n"
-            )
-
-            if group:
-                text += f"   ├ группа {group} → каб. {cab}\n"
-
-            for i, g in enumerate(lesson["groups"]):
-                prefix = "└" if len(lesson["groups"]) - 1 - i == 0 else "├"
-                text += f"   {prefix} группа {g['group']} → каб. {g['cab']}\n"
-
-        else:
-            text += f"{number}. {emoji_prefix} <b>{name}</b> — {time.replace(' ', '')} | каб. {cab}\n"
-
-        text += "\n"
-
+    text += format_schedule_day(schedule, lessons_gap=True)
     return text
 
 
