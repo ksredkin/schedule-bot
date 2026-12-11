@@ -300,7 +300,7 @@ async def bell(event: MessageCreated, grade: str) -> None:
         f"Пользователь {event.from_user.user_id} вызвал команду /bell для класса {grade}"
     )
 
-    now = datetime.now()
+    now = datetime.now(pytz.timezone("Europe/Moscow"))
     current_day = days_map.get(now.weekday())
 
     if not current_day:
@@ -315,10 +315,9 @@ async def bell(event: MessageCreated, grade: str) -> None:
         )
         return
 
-    now = datetime.now(pytz.timezone("Europe/Moscow"))
     time_to_bell, _ = get_time_to_bell(rasp, now)
 
-    if not time_to_bell:
+    if time_to_bell is None:
         await event.message.answer("🏝️ Сейчас нет уроков.")
         return
 

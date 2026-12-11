@@ -64,8 +64,10 @@ def get_time_to_bell(
         if not start or not end:
             return None, None
 
-        start_dt = now.replace(hour=start.hour, minute=start.minute, second=0)
-        end_dt = now.replace(hour=end.hour, minute=end.minute, second=0)
+        start_dt = now.replace(
+            hour=start.hour, minute=start.minute, second=0, microsecond=0
+        )
+        end_dt = now.replace(hour=end.hour, minute=end.minute, second=0, microsecond=0)
 
         if start_dt <= now <= end_dt:
             return end_dt - now, lesson
@@ -87,7 +89,7 @@ def get_time_to_bell(
                 return None, None
 
             next_start_dt = now.replace(
-                hour=next_start.hour, minute=next_start.minute, second=0
+                hour=next_start.hour, minute=next_start.minute, second=0, microsecond=0
             )
 
             if end_dt <= now <= next_start_dt:
