@@ -99,13 +99,23 @@ def get_schedule_tomorrow_message(
     return text
 
 
-def get_lesson_message(number: str, lesson: Dict[str, Any]) -> str:
-    if not isinstance(number, str):
-        return "Ошибка: номер урока не найден"
+def format_groups(cab: str, group: Any, groups: Any) -> str:
+    text = ""
+    if group:
+        text += "\n<b>Группы:</b>\n"
+        text += f"   ├ группа 1 → каб. {cab if cab else '—'}\n"
 
-    if not isinstance(lesson, dict):
-        return "Ошибка: данные урока не найдены"
+        for i, g in enumerate(groups):
+            prefix = "└" if len(groups) - 1 - i == 0 else "├"
+            text += f"   {prefix} группа {g['group']} → каб. {g.get('cab', '—')}\n"
 
+    else:
+        text += f"<b>🚪 Кабинет:</b> {cab if cab else '—'}"
+
+    return text
+
+
+def parse_lesson(lesson: Dict[str, Any]) -> tuple[str, str, str | None, str] | None:
     name = lesson.get("name")
     time = lesson.get("time")
     group = lesson.get("group")
@@ -116,79 +126,61 @@ def get_lesson_message(number: str, lesson: Dict[str, Any]) -> str:
         or not isinstance(time, str)
         or not isinstance(cab, str)
     ):
+        return None
+
+    first_word = name.lower().split()[0] if name.strip() else ""
+    emoji_prefix = emoji_prefixes.get(first_word, "")
+
+    header = f"{emoji_prefix + ' ' if emoji_prefix else ''}{name}"
+
+    return header, time, group, cab
+
+
+def get_lesson_message(number: str, lesson: Dict[str, Any]) -> str:
+    if not isinstance(number, str):
+        return "Ошибка: номер урока не найден"
+
+    if not isinstance(lesson, dict):
         return "Ошибка: данные урока не найдены"
 
-    emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
+    parsed = parse_lesson(lesson)
 
-    if group:
-        text = f"""<b>⏰ Текущий урок: {emoji_prefix} {name}</b>
-<b>🕜 Время:</b> {time}
-<b>🔢 Урок по счету:</b> {number}
+    if not parsed:
+        return "Ошибка: данные урока не найдены"
 
-<b>Группы:</b>
-"""
+    header, time, group, cab = parsed
 
-        if group:
-            text += f"   ├ группа {group} → каб. {cab}\n"
-        else:
-            text += f"   ├ группа 1 → каб. {cab}\n"
-
-        for i, g in enumerate(lesson["groups"]):
-            prefix = "└" if len(lesson["groups"]) - 1 - i == 0 else "├"
-            text += f"   {prefix} группа {g['group']} → каб. {g['cab']}\n"
-
-    else:
-        text = f"""<b>⏰ Текущий урок: {emoji_prefix} {name}</b>
+    text = f"""<b>⏰ Текущий урок: {header}</b>
 
 <b>🕜 Время:</b> {time}
 <b>🔢 Урок по счету:</b> {number}
-<b>🚪 Кабинет:</b> {cab}
 """
+
+    text += format_groups(cab, group, lesson.get("groups"))
 
     return text
 
 
 def get_next_lesson_message(
-    next_time_to_bell: timedelta, next_lesson: Dict[str, Any]
+    time_to_next_bell: timedelta, next_lesson: Dict[str, Any]
 ) -> str:
-    name = next_lesson.get("name")
-    time = next_lesson.get("time")
-    group = next_lesson.get("group")
-    cab = next_lesson.get("cab")
+    parsed = parse_lesson(next_lesson)
 
-    if (
-        not isinstance(name, str)
-        or not isinstance(time, str)
-        or not isinstance(cab, str)
-    ):
+    if not parsed:
         return "Ошибка: данные урока не найдены"
 
-    emoji_prefix = emoji_prefixes.get(name.lower().split()[0], "")
+    header, time, group, cab = parsed
 
-    minutes: int = int(next_time_to_bell.total_seconds() // 60)
-    seconds: int = int(next_time_to_bell.total_seconds() % 60)
+    minutes = int(time_to_next_bell.total_seconds() // 60)
+    seconds = int(time_to_next_bell.total_seconds() % 60)
 
-    if group:
-        text = f"""<b>⏰ Следующий урок: {emoji_prefix} {name}</b>
-<b>⏳ До звонка:</b> {minutes} минут {seconds} секунд
-<b>🕜 Время:</b> {time}
-
-<b>Группы:</b>
-"""
-
-        text += f"   ├ группа 1 → каб. {cab}\n"
-
-        for i, g in enumerate(next_lesson["groups"]):
-            prefix = "└" if len(next_lesson["groups"]) - 1 - i == 0 else "├"
-            text += f"   {prefix} группа {g['group']} → каб. {g['cab']}\n"
-
-    else:
-        text = f"""<b>⏰ Следующий урок: {emoji_prefix} {name}</b>
+    text = f"""<b>⏰ Следующий урок: {header}</b>
 
 <b>⏳ До звонка:</b> {minutes} минут {seconds} секунд
 <b>🕜 Время:</b> {time}
-<b>🚪 Кабинет:</b> {cab}
 """
+
+    text += format_groups(cab, group, next_lesson.get("groups"))
 
     return text
 
@@ -197,8 +189,8 @@ def get_bell_message(time_to_bell: timedelta) -> str:
     if not isinstance(time_to_bell, timedelta):
         return "Ошибка: данные времени до звонка не найдены"
 
-    minutes: int = int(time_to_bell.total_seconds() // 60)
-    seconds: int = int(time_to_bell.total_seconds() % 60)
+    minutes = int(time_to_bell.total_seconds() // 60)
+    seconds = int(time_to_bell.total_seconds() % 60)
 
     return f"""🔔 Время до звонка: {minutes} минут {seconds} секунд"""
 

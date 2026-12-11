@@ -98,8 +98,7 @@ def test_get_lesson_message():
 
 <b>🕜 Время:</b> 08:00 - 09:30
 <b>🔢 Урок по счету:</b> 1
-<b>🚪 Кабинет:</b> 101
-"""
+<b>🚪 Кабинет:</b> 101"""
 
     result = get_lesson_message("1", lesson)
     assert result == expected_message
@@ -125,8 +124,7 @@ def test_get_next_lesson_message():
 
 <b>⏳ До звонка:</b> 5 минут 30 секунд
 <b>🕜 Время:</b> 09:45 - 11:15
-<b>🚪 Кабинет:</b> 102
-"""
+<b>🚪 Кабинет:</b> 102"""
     result = get_next_lesson_message(next_time_to_bell, next_lesson)
     assert result == expected_message
 
@@ -138,6 +136,7 @@ def test_get_next_lesson_message():
         "groups": [{"group": "2", "cab": "104"}, {"group": "3", "cab": "105"}],
     }
     expected_message_with_group = """<b>⏰ Следующий урок: 🚀 Физика</b>
+
 <b>⏳ До звонка:</b> 5 минут 30 секунд
 <b>🕜 Время:</b> 11:30 - 13:00
 
@@ -164,12 +163,11 @@ def test_get_next_lesson_message():
         "time": "10:00 - 11:30",
         "cab": "200",
     }
-    expected_no_emoji = """<b>⏰ Следующий урок:  Неизвестный предмет</b>
+    expected_no_emoji = """<b>⏰ Следующий урок: Неизвестный предмет</b>
 
 <b>⏳ До звонка:</b> 5 минут 30 секунд
 <b>🕜 Время:</b> 10:00 - 11:30
-<b>🚪 Кабинет:</b> 200
-"""
+<b>🚪 Кабинет:</b> 200"""
     result_no_emoji = get_next_lesson_message(next_time_to_bell, no_emoji_lesson)
     assert result_no_emoji == expected_no_emoji
 

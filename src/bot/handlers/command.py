@@ -13,6 +13,7 @@ from maxapi.types import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.bot.core.constants import classes, days_map
 from src.bot.keyboards.inline import (
     create_cancel_inline_keyboard,
     create_inline_keyboard,
@@ -25,7 +26,6 @@ from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.services.schedule_service import get_schedule_by_grade
 from src.bot.states.review_states import ReviewCreate
-from src.bot.core.constants import classes, days_map
 from src.bot.utils.formatters import (
     get_admin_panel_message,
     get_bell_message,
@@ -265,13 +265,13 @@ async def lesson(event: MessageCreated, grade: str) -> None:
     number, lesson = get_current_lesson(rasp, now)
 
     if not number or not lesson:
-        next_time_to_bell, next_lesson = get_time_to_bell(rasp, now)
+        time_to_next_bell, next_lesson = get_time_to_bell(rasp, now)
 
         if not next_lesson:
             await event.message.answer("🏝️ Сейчас нет уроков.")
             return
 
-        if not next_time_to_bell:
+        if not time_to_next_bell:
             logger.warning("Не удалось определить время до следующего звонка")
             await event.message.answer(
                 "🏝️ Сейчас нет урока, но не удалось определить время до следующего звонка."
@@ -280,7 +280,7 @@ async def lesson(event: MessageCreated, grade: str) -> None:
 
         await event.message.answer(
             "🏝️ Сейчас нет урока.\n\n"
-            + get_next_lesson_message(next_time_to_bell, next_lesson)
+            + get_next_lesson_message(time_to_next_bell, next_lesson)
         )
         return
 

@@ -5,6 +5,7 @@ from maxapi.context import MemoryContext
 from maxapi.types import MessageCallback
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.bot.core.constants import classes
 from src.bot.keyboards.inline import (
     create_cancel_inline_keyboard,
     create_inline_keyboard,
@@ -15,7 +16,6 @@ from src.bot.repositories.user_repository import UserRepository
 from src.bot.services.cache_service import cache_service
 from src.bot.states.broadcast_states import BroadcastAll, BroadcastClass
 from src.bot.states.review_states import ReviewReply
-from src.bot.core.constants import classes
 from src.bot.utils.formatters import (
     get_admin_panel_message,
 )
