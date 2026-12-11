@@ -17,7 +17,6 @@ def test_get_schedule_message():
 2. 🚀 <b>Физика</b> — 09:45-11:15 | каб. —
 
 <b>📅 Вторник</b>
-
 Уроков нет
 
 """
@@ -31,7 +30,7 @@ def test_get_schedule_message():
     result_empty_day = get_schedule_message({"Среда": {}})
     assert (
         result_empty_day
-        == "<b>🗓️ Расписание на неделю:</b>\n\n<b>📅 Среда</b>\n\nУроков нет\n\n"
+        == "<b>🗓️ Расписание на неделю:</b>\n\n<b>📅 Среда</b>\nУроков нет\n\n"
     )
 
     result_none = get_schedule_message(None)

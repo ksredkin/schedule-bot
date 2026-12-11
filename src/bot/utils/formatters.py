@@ -65,7 +65,7 @@ def get_schedule_message(schedule: Dict[str, Dict[str, Dict[str, Any]]]) -> str:
         text += f"<b>📅 {day}</b>\n"
 
         if not lessons:
-            text += "\nУроков нет\n\n"
+            text += "Уроков нет\n\n"
             continue
 
         text += f"{format_schedule_day(lessons)}\n"
